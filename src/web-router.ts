@@ -414,31 +414,28 @@ export class WebRouter {
     const rows = Object.keys(RECEIVERS).map((k) => {
       const idx = +k;
       const c = INPUTS[idx];
-      return `<section class="wr-grid-card wr-rx-card" aria-label="${c.name} receiver">
-        <div class="wr-rx-head">
-          ${drawEye ? `<canvas class="wr-rx-eye" width="120" height="120" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
-          ${meters ? `<div class="wr-rx-meters" data-rx-meters="${RECEIVERS[idx].rx}" aria-label="${c.name} channel meters"></div>` : ''}
-          <div class="wr-rx-body">
-            <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
-            <select class="wr-rx-pick" data-rx-pick="${idx}" aria-label="${c.name} flow"><option value="">Choose a stream…</option></select>
-            <div class="wr-rx-custom" data-rx-custom="${idx}" hidden>
-              <span data-rx-ip-row><input type="text" class="wr-rx-in" data-rx-ip="${idx}" placeholder="239.1.2.3:5004" aria-label="${c.name} multicast address and port" spellcheck="false">
-                <select class="wr-rx-in" data-rx-ch="${idx}" aria-label="channels">${[1, 2, 4, 8, 16].map((n) => `<option value="${n}"${n === 2 ? ' selected' : ''}>${n} ch</option>`).join('')}</select>
-                <select class="wr-rx-in" data-rx-enc="${idx}" aria-label="encoding"><option>L24</option><option>L16</option></select></span>
-              <textarea class="wr-rx-in wr-rx-sdp" data-rx-sdp="${idx}" rows="6" placeholder="v=0&#10;o=- 1 1 IN IP4 192.168.1.10&#10;s=My stream&#10;c=IN IP4 239.1.2.3/32&#10;t=0 0&#10;m=audio 5004 RTP/AVP 96&#10;a=rtpmap:96 L24/48000/8&#10;a=ptime:1" aria-label="${c.name} SDP" spellcheck="false"></textarea>
-              <button type="button" class="wr-rx-go" data-rx-go="${idx}">Listen</button>
-            </div>
-            <div class="wr-rx-addr" data-rx-addr="${idx}"></div>
-            <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
+      // One column, top to bottom: presets, the stream, the eye, the meters, the pairs under
+      // their meters, then the mixer. data-ams on the card: both key rows are one AMS-81.
+      return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
+        <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
+        <div class="wr-rx-body">
+          <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
+          <select class="wr-rx-pick" data-rx-pick="${idx}" aria-label="${c.name} flow"><option value="">Choose a stream…</option></select>
+          <div class="wr-rx-custom" data-rx-custom="${idx}" hidden>
+            <span data-rx-ip-row><input type="text" class="wr-rx-in" data-rx-ip="${idx}" placeholder="239.1.2.3:5004" aria-label="${c.name} multicast address and port" spellcheck="false">
+              <select class="wr-rx-in" data-rx-ch="${idx}" aria-label="channels">${[1, 2, 4, 8, 16].map((n) => `<option value="${n}"${n === 2 ? ' selected' : ''}>${n} ch</option>`).join('')}</select>
+              <select class="wr-rx-in" data-rx-enc="${idx}" aria-label="encoding"><option>L24</option><option>L16</option></select></span>
+            <textarea class="wr-rx-in wr-rx-sdp" data-rx-sdp="${idx}" rows="6" placeholder="v=0&#10;o=- 1 1 IN IP4 192.168.1.10&#10;s=My stream&#10;c=IN IP4 239.1.2.3/32&#10;t=0 0&#10;m=audio 5004 RTP/AVP 96&#10;a=rtpmap:96 L24/48000/8&#10;a=ptime:1" aria-label="${c.name} SDP" spellcheck="false"></textarea>
+            <button type="button" class="wr-rx-go" data-rx-go="${idx}">Listen</button>
           </div>
-          <div class="wr-speaker-deco" aria-hidden="true"></div>
+          <div class="wr-rx-addr" data-rx-addr="${idx}"></div>
+          <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
-        <div class="wr-ams" data-ams="${idx}" aria-label="${c.name} AMS-81 fold-down">
-          <span class="wr-ams-tag">AMS-81</span>
-          <div class="wr-ams-btns">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
-          <div class="wr-ams-btns">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
-        </div>
+        ${drawEye ? `<canvas class="wr-rx-eye" width="120" height="120" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
+        ${meters ? `<div class="wr-rx-meters" data-rx-meters="${RECEIVERS[idx].rx}" aria-label="${c.name} channel meters"></div>` : ''}
+        <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
         <div class="wr-ams-grid" data-ams-grid="${idx}" hidden></div>
+        <div class="wr-speaker-deco" aria-hidden="true"></div>
       </section>`;
     }).join('');
     el.innerHTML = `<div class="wr-rack"><div class="wr-rx-pair" aria-label="Receivers: the flow each one listens to">${rows}</div></div>`;

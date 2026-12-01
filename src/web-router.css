@@ -1616,12 +1616,16 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-rack { padding: 4px; }
 
 /* Receivers tab: receiver 1 and 2 side by side, each a card with the flow it listens to and what the TAP says */
-.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 8px; align-items: start; }
-.wr-rx-card { padding: 8px 10px; min-width: 0; font: 600 0.75rem ui-monospace, monospace; display: flex; flex-direction: column; gap: 8px; }
-.wr-rx-head { display: flex; gap: 10px; align-items: center; }
-.wr-rx-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 300px)); gap: 8px; align-items: start; }
+/* One tight column: presets, stream, eye, meters, pairs under their meters, mixer */
+.wr-rx-card { padding: 6px 8px; min-width: 0; font: 600 0.75rem ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.wr-rx-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; }
+.wr-ams-top, .wr-ams-pairs { justify-content: center; }
+/* a key under each meter pair: the micro POD-22 pairs sit 36 px apart (33 px key + 3) */
+.wr-ams-pairs { gap: 3px; }
+.wr-rx-card .wr-ams-grid { align-self: stretch; }
 .wr-rx-name { font-weight: 800; }
-.wr-rx-card .wr-rx-pick { width: 100%; max-width: 320px; margin: 0; font-size: 0.75rem; padding: 2px 4px; }
+.wr-rx-card .wr-rx-pick { width: 100%; margin: 0; font-size: 0.75rem; padding: 2px 4px; }
 .wr-rx-card .wr-rx-info { white-space: normal; }
 .wr-rx-addr { opacity: 0.75; }
 .wr-hw-card { margin-top: 0; }
