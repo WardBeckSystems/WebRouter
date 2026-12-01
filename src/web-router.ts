@@ -33,10 +33,10 @@ export const INPUTS: RouterChannel[] = [
   { tag: 'CH 1', name: 'Soundcard In', sub: 'Mic / Line In', pill: 'mic' },
   { tag: 'CH 2', name: 'Browser Tab', sub: 'Shared tab audio (getDisplayMedia)', pill: 'sys' },
   // POD-33: one unit, its four rear AES outputs (one ENGAGE powers all four)
-  { tag: 'CH 3', name: 'POD-33 AES1', sub: 'POD-33 DARS rear AES1 out (100/400/1k)', pill: 'pod' },
-  { tag: 'CH 4', name: 'POD-33 AES2', sub: 'POD-33 DARS rear AES2 out (100/400/1k)', pill: 'pod' },
-  { tag: 'CH 5', name: 'POD-33 AES3', sub: 'POD-33 DARS rear AES3 out (100/400/1k)', pill: 'pod' },
-  { tag: 'CH 6', name: 'POD-33 AES4', sub: 'POD-33 DARS rear AES4 out (100/400/1k)', pill: 'pod' },
+  { tag: 'CH 3', name: 'POD-33 REF 1', sub: 'POD-33 reference tone 1 (align to a loudness standard)', pill: 'pod' },
+  { tag: 'CH 4', name: 'POD-33 REF 2', sub: 'POD-33 reference tone 2 (align to a loudness standard)', pill: 'pod' },
+  { tag: 'CH 5', name: 'POD-33 REF 3', sub: 'POD-33 reference tone 3 (align to a loudness standard)', pill: 'pod' },
+  { tag: 'CH 6', name: 'POD-33 REF 4', sub: 'POD-33 reference tone 4 (align to a loudness standard)', pill: 'pod' },
   { tag: 'CH 7', name: 'Bit Buddy', sub: 'ABS-1 Bit Spitter', pill: 'abb' },
   // Dedicated receivers: the TAP joins the stream (RTP from its SAP SDP) into its own MXL ring
   { tag: 'CH 8', name: 'Network', sub: 'AES67 / RAVENNA / SAP stream received by the TAP, folded to stereo by its AMS-81 (MXL flow wbs-network-ams81)', pill: 'net' },
@@ -189,7 +189,7 @@ const OUT_POD33_LOW = 8; // 400 / 100 Hz, switchable
 const OUT_BITS = 9;
 const OUT_NET_LOOP = 10;
 const OUT_MOIP_LOOP = 11;
-const IN_POD33 = 2; // POD-33 AES1; AES2-4 are the next three rows
+const IN_POD33 = 2; // POD-33 REF 1; REF 2-4 are the next three rows
 const POD33_OUTS = 4;
 const IN_BITBUDDY = IN_POD33 + POD33_OUTS;
 const IN_TAB = 1;
