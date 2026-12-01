@@ -1639,10 +1639,9 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
   }
   .wr-rx-pair .wr-rx-card .wr-speaker-deco { display: none; }
 }
-/* Left: presets, the stream, the eye; right: the meters and their pair keys; the mixer under both */
+/* Left: presets, the stream, the eye; right: the AMS-81 (a meter beside every fader, the pairs under the CH ONs) */
 .wr-rx-top { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
 .wr-rx-left { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; }
-.wr-rx-right { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
 /* One tight column: presets, stream, eye, meters, pairs under their meters, mixer */
 .wr-rx-card { padding: 6px 8px; min-width: 0; font: 600 0.75rem ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .wr-rx-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; }
@@ -1652,9 +1651,9 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-rx-card .wr-rx-pick, .wr-rx-card .wr-rx-in { background: #000; color: #fff; border-color: #fff; opacity: 1; }
 .wr-rx-card .wr-rx-pick option { background: #000; color: #fff; }
 .wr-rx-card .wr-ams-btn span { color: #fff; }
-.wr-ams-top, .wr-ams-pairs { justify-content: center; }
-/* a key under each meter pair: the micro POD-22 pairs sit 36 px apart (33 px key + 3) */
-.wr-ams-pairs { gap: 3px; }
+.wr-ams-top { justify-content: center; }
+/* a key under each pair of channel strips: four columns, each as wide as two strips */
+.wr-ams-btns.wr-ams-pairs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); justify-items: center; gap: 0; }
 .wr-rx-card .wr-ams-grid { align-self: stretch; }
 .wr-rx-name { font-weight: 800; }
 .wr-rx-card .wr-rx-pick { width: 100%; margin: 0; font-size: 0.75rem; padding: 2px 4px; }
@@ -1742,8 +1741,10 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-theme-meters-wrap.wr-art-meter > .wr-theme-meter-svg { flex: none; }
 .wr-art-tag { position: static; margin-top: 2px; }
 
-/* AMS-81 mixer: a strip per channel, vertical fader over a pan, the channel number at the foot */
-.wr-mix { display: flex; gap: 1px; align-items: stretch; padding: 4px 0; }
+/* AMS-81 mixer: a strip per channel, vertical fader (its meter right beside it) over a pan, the channel number
+   at the foot; strips touch, no gaps */
+.wr-mix { display: flex; gap: 0; align-items: stretch; padding: 4px 0; }
+.wr-mix-fm { display: flex; align-items: stretch; gap: 0; }
 .wr-mix-ch { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 48px; font: 600 0.66rem ui-monospace, monospace; }
 .wr-mix-ch.wr-mix-none { opacity: 0.35; }
 /* Penny & Giles fader (WBS B 12001): the plate is drawn, the cap (Re'an 24 × 15 mm) rides the slot, and an
@@ -1796,9 +1797,11 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-chon:active { transform: scale(0.96); }
 .wr-chon:disabled { cursor: default; opacity: 0.4; }
 
-/* Receivers: the micro stereo POD-22s (CH1-CH8) right beside the eye; stereo spacing between pairs */
-.wr-rx-meters { display: flex; gap: 5px; align-items: flex-end; padding: 3px; background: #08090b; border-radius: 3px; flex: none; }
-.wr-rx-meters .p22m-pair { flex: none; }
+/* AMS-81: each channel's micro POD-22 bar right beside its fader, in a black aperture as tall as the fader's
+   travel (the plate's slot runs 16 % … 84 %) */
+.wr-mix-meter { --pg-h: 228px; flex: none; display: flex; align-items: center; }
+.wr-mix-meter svg { display: block; height: calc(var(--pg-h) * 0.68); width: auto; padding: 2px; background: #08090b; border-radius: 2px; box-sizing: content-box; }
+.wr-mix-none .wr-mix-meter { opacity: 0.55; }
 
 /* Receiver picker: MXL writers that stopped are dimmed; the data tab's marks in their colours */
 .wr-rx-pick option.wr-rx-idle { color: var(--ink-muted, #64748b); }
@@ -1815,7 +1818,7 @@ body.theme-wbs-dark .wr-speaker-deco {
 
 /* The micro POD-22s sit on black in every theme (their scale and CH legends are drawn for black),
    like the module's own meter window */
-body .wr-rx-meters .p22-bg { fill: #08090b; }
+body .wr-mix-meter .p22-bg { fill: #08090b; }
 /* The mixer is centred in its receiver module (safe: a wider mixer still scrolls from its left edge) */
 .wr-rx-card .wr-ams-grid:not([hidden]) { display: flex; justify-content: safe center; }
 
@@ -1891,9 +1894,7 @@ body.theme-wbs-ca #routerStage .wr-grid > * > tr > *, body.theme-wbs-ca #hardwar
 .wr-rx-pair.wbs-bay .wbs-mod { background: var(--wbs-face) !important; border: 0 !important; border-radius: 0 !important; padding: 6px 10px 26px !important; height: 100%; }
 .wr-rx-pair.wbs-bay .wr-rx-left { flex: 1 1 260px; max-width: 360px; justify-content: flex-start; }
 .wr-rx-pair.wbs-bay .wr-rx-left .wr-rx-eye { aspect-ratio: 1; min-height: 0; }
-.wr-rx-pair.wbs-bay .wr-rx-right { flex: none; max-width: none; }
 .wr-rx-pair.wbs-bay .wr-ams-grid { flex: none; max-width: none; overflow: hidden; }
-.wr-rx-pair.wbs-bay .wr-ams-grid[hidden] { display: none; }
 .wr-rx-pair.wbs-bay .wr-rx-card .wbs-mod :is(.wr-rx-name, .wr-rx-addr, .wr-strip-info, .wr-mix-ch) { color: inherit; }
 body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-rx-card :is(.wr-rx-pick, .wr-rx-in) { background: #f4f1e6; color: #111; border-color: #9a968a; }
 body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
@@ -1901,12 +1902,15 @@ body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
    (container units) so a plate keeps its proportions and strips never overlap; fader plates cream, black legend */
 .wr-rx-pair.wbs-bay { container-type: size; container-name: wr-rx-bay; }
 .wr-rx-pair.wbs-bay .wr-rx-left { flex: 1 1 220px; max-width: 340px; }
-.wr-rx-pair.wbs-bay .wr-rx-right, .wr-rx-pair.wbs-bay .wr-ams-grid { flex: none; max-width: none; width: max-content; }
-.wr-rx-pair.wbs-bay .wr-rx-right .wr-rx-meters { flex: none; align-items: stretch; }
-.wr-rx-pair.wbs-bay .wr-rx-right .wr-rx-meters svg { height: 52cqh; width: auto; }
-.wr-rx-pair.wbs-bay .wr-ams-grid .wr-mix { gap: 6px; }
+/* The AMS-81: one module, top to bottom: the strips (fader + meter, no gaps), then the pair keys under the CH ONs */
+/* the fader height, resolved once on the module (a registered length, so the strips inherit pixels, not cqh) */
+@property --ams-pg-h { syntax: '<length>'; inherits: true; initial-value: 228px; }
+.wr-rx-pair.wbs-bay .wr-ams-grid { flex: none; max-width: none; width: max-content; --ams-pg-h: clamp(228px, calc(100cqh - 215px), 256px); }
+.wr-rx-card .wr-ams-grid.wbs-mod { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; }
+.wr-rx-pair.wbs-bay .wr-ams-grid .wr-mix { gap: 0; }
 .wr-rx-pair.wbs-bay .wr-ams-grid .wr-mix-ch { width: auto; }
-.wr-rx-pair.wbs-bay .wr-ams-grid .wr-pg { --pg-h: max(228px, 50cqh); height: var(--pg-h); width: calc(var(--pg-h) * 159 / 750); flex: none; }
+.wr-rx-pair.wbs-bay .wr-ams-grid :is(.wr-pg, .wr-mix-meter) { --pg-h: var(--ams-pg-h); }
+.wr-rx-pair.wbs-bay .wr-ams-grid .wr-pg { height: var(--pg-h); width: calc(var(--pg-h) * 159 / 750); flex: none; }
 .wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(1) { fill: #efe9d6; stroke: #8c897b; }
 .wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(2) { stroke: #d6cfb8; }
 .wr-rx-pair.wbs-bay .wr-pg-plate > g { fill: #111; }
@@ -1916,9 +1920,14 @@ body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
 #routerStage .wr-grid-card > .wr-wire-wrap { flex: none; }
 #routerStage .wr-hp-mod { --wbs-mod-w: 170px; --wbs-mod-max: 200px; flex: none; width: 180px; }
 #routerStage .wr-hw-mod { flex: 0 1 auto; max-width: none; min-width: 0; }
-.wr-hp-mod .wr-hp-knob { width: 100%; height: 64px; }
-.wr-hp-mod .wr-hp-knob .wr-elma { width: 54px; height: 54px; transform: rotate(var(--rot)); }
-.wr-hp-mod .wr-hp-level { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; writing-mode: vertical-lr; direction: rtl; }
+/* The level wheel (endless, ten turns end to end), its LED ring lit up to the level */
+.wr-hp-mod .wr-hp-wheel { flex: none; align-self: center; width: min(120px, 90%); aspect-ratio: 1; cursor: grab; touch-action: none; border-radius: 50%; outline-offset: 2px; }
+.wr-hp-mod .wr-hp-wheel.is-turning { cursor: grabbing; }
+.wr-hp-mod .wr-hp-wheel:focus-visible { outline: 2px solid #38bdf8; }
+.wr-hp-wheel-art { display: block; width: 100%; height: 100%; }
+.wr-hp-leds circle { fill: #2a2e33; stroke: #0b0c0d; stroke-width: 0.4; }
+.wr-hp-leds circle.lit { fill: #4ade80; filter: drop-shadow(0 0 1.5px #22c55e); }
+body.theme-wbs-ca .wr-hp-leds circle:not(.lit) { fill: #b9b5a6; stroke: #8c897b; }
 .wr-hp-mod .wr-hp-list { display: flex; flex-direction: column; gap: 3px; }
 .wr-hp-mod .wr-hp-phone { cursor: default; }
 .wr-hp-mod .wr-hp-ramp::after { animation: wr-hp-ramp 0.6s ease-in-out infinite alternate; }
@@ -1930,3 +1939,35 @@ body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
 .wr-hw-mod .wr-hw-card { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0; border: 0; background: none; }
 .wr-hw-mod :is(.wr-mod-top, .wr-mod-foot) { display: none; }
 .wr-hw-mod .wr-grid > * > tr > * { background: none !important; }
+
+/* ───── Routing bay fills the tab exactly (user, 2026-12-01: "consume this vertical space", "tighter") ─────
+   The bay (.wr-grid-card) is a size container: the crosspoint table is as tall as the bay, its rows share
+   what the module top, the output heads and the foot leave, and each input's VU is as tall as its row
+   (no CH badge under it). --wr-head is a little more than those three rows, so the rows never push the
+   foot out of the bay; any spare goes to the rows. */
+#routerStage .wr-grid-card { container-type: size; padding: 0; --wr-head: 128px; --wr-n: var(--wr-rows, 9); }
+#routerStage .wr-tap-off .wr-grid-card, #routerStage.wr-tap-off .wr-grid-card { --wr-n: var(--wr-rows-off, 2); }
+#routerStage .wr-wire-wrap > .wr-grid { height: 100cqh; }
+#routerStage .wr-grid { --wr-row: calc((100cqh - var(--wr-head)) / var(--wr-n)); }
+#routerStage .wr-grid > tbody > tr > :is(.wr-grid-in, .wr-td-crosspoint) { padding-top: 0 !important; padding-bottom: 0 !important; }
+#routerStage .wr-grid .wr-mod-top > * { padding: 4px 12px 2px !important; }
+#routerStage .wr-grid .wr-mod-foot > * { padding: 3px 0 !important; }
+#routerStage .wr-grid .wr-in-strip { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: 0 2px !important; }
+#routerStage .wr-grid .wr-in-strip .wr-theme-meters-wrap.wr-art-meter { justify-content: center; }
+#routerStage .wr-grid .wr-in-strip .wr-art-meter .wr-theme-meter-svg {
+  height: clamp(26px, calc(var(--wr-row) - 3px), 96px) !important; width: auto !important; max-width: 112px; /* the name keeps its half */
+}
+/* M475As: narrow (contract 150 – 240 px), one per output, side by side */
+#routerStage .wr-hp-mod { width: 150px; --wbs-mod-w: 150px; }
+/* Width: the crosspoint module narrower, so every M475A and the whole HW OUT fit beside it (no scroll bar);
+   HW OUT takes what is left, its columns sharing it */
+#routerStage .wr-wire-wrap .wr-grid :is(col, .wr-grid-corner, .wr-grid-in) { width: 210px; }
+#routerStage .wr-wire-wrap .wr-grid-out-head { width: 78px; }
+#routerStage .wr-hw-mod { flex: 1 1 300px; min-width: 240px; }
+#routerStage .wr-hw-mod .wr-grid.wr-hw-grid { width: 100%; table-layout: fixed; }
+#routerStage .wr-hw-grid :is(.wr-grid-corner, .wr-grid-in) { width: 42%; }
+#routerStage .wr-hw-grid .wr-grid-out-head { width: auto; }
+/* Speakers and Cue/HP M475As carry the router's nine inputs: keys a touch closer, and the wheel gives way
+   (from the bay's height) before the module would spill past its foot */
+#routerStage .wr-hp-mod .wr-hp-inputs .wbs-sels { row-gap: 1px; }
+#routerStage .wr-hp-mod .wr-hp-wheel { width: clamp(64px, calc(100cqh - 404px), 120px); }

@@ -28,7 +28,8 @@ import {
 } from './types';
 import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair, vuDbToAngle, artTemplate, type MeterArt } from './vu-meter';
 import { HwOutputs } from './hw-outputs';
-import { HeadphonesModule } from './headphones-module';
+import { M475aBank } from './m475a-bank';
+import type { RouterLink } from './headphones-module';
 
 export const INPUTS: RouterChannel[] = [
   { tag: 'CH 1', name: 'Soundcard In', sub: 'Mic / Line In', pill: 'mic' },
@@ -137,6 +138,18 @@ const elmaSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pan')?.styl
 const pgPos = (v: number) => (v - FADER_OFF) / (AMS_MAX - FADER_OFF);
 const pgSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pg')?.style.setProperty('--pos', String(pgPos(+t.value)));
 
+/** One AMS-81 channel strip, built once (renderAms sets its values): the fader with the channel's meter
+ *  right beside it (the host's micro POD-22 fills `data-meter-ch`), the pan, CH ON and the number. */
+const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr-mix-none" data-mix-ch="${c + 1}" data-on="">
+  <span class="wr-mix-db"></span>
+  <div class="wr-mix-fm"><div class="wr-pg" style="--pos:${pgPos(FADER_OFF)}">${PG_PLATE}<span class="wr-pg-cap" aria-hidden="true"></span>
+    <input type="range" class="wr-mix-fader" data-mix="lvl" min="${FADER_OFF}" max="${AMS_MAX}" step="0.5" value="${FADER_OFF}" aria-label="Channel ${c + 1} level" title="Channel ${c + 1} level (bottom = off; double-click: 0 dB)" disabled></div>${meter ? `<div class="wr-mix-meter" data-meter-ch="${c}" aria-hidden="true"></div>` : ''}</div>
+  <div class="wr-pan" style="--rot:0deg">${ELMA_KNOB}
+    <input type="range" class="wr-mix-pan" data-mix="pan" min="-1" max="1" step="0.05" value="0" aria-label="Channel ${c + 1} pan" title="Channel ${c + 1}: where it leaves, left … right (double-click: centre)" disabled></div>
+  <button type="button" class="wr-chon" data-mix-on aria-pressed="false" aria-label="Channel ${c + 1} on" title="Channel ${c + 1} on / off" disabled><span>CH ON</span></button>
+  <span class="wr-mix-n">${c + 1}</span>
+</div>`;
+
 /** A stream the TAP heard announced (SAP), as offered in a receiver's picker. */
 /** A stream a receiver can listen to: an announced AES67 session (id = session name, addr = multicast)
  *  or an MXL audio flow from any domain (id = `mxl:<flow_id>`, addr = the domain, age / active from the TAP). */
@@ -184,6 +197,9 @@ const MXL_FLOW: Record<number, string> = {
 const METERS = 4; // columns 0-3: Meter Input 1-4
 const OUT_SPEAKERS = 4;
 const OUT_CUE = 5;
+/** The grid's columns: the Speakers (HW 1) and Cue/HP (HW 2) are chosen on their M475As now (user,
+ *  2026-12-01: "it should go via the knobs in the M475A"); their matrix columns stay underneath. */
+const GRID_COLS = OUTPUTS.map((_, i) => i).filter((i) => i !== OUT_SPEAKERS && i !== OUT_CUE);
 const OUT_REPEATER = 6;
 const OUT_POD33 = 7;
 const OUT_POD33_LOW = 8; // 400 / 100 Hz, switchable
@@ -398,8 +414,10 @@ export class WebRouter {
     this.hwEl = this.container.querySelector<HTMLElement>('.wr-hw-mod');
     this.hw = null;
     this.mountHw();
-    const hp = this.container.querySelector<HTMLElement>('.wr-hp-mod');
-    if (hp) new HeadphonesModule(hp, this.daemonUrl, ELMA_KNOB).mount();
+    // An M475A for the Cue/HP headphones and one for every hardware output, just before HW OUT
+    const bay = this.container.querySelector<HTMLElement>('.wr-grid-card');
+    if (bay) new M475aBank(bay, bay.querySelector<HTMLElement>('.wr-hw-mod'), this.daemonUrl,
+      { speakers: this.outLink(OUT_SPEAKERS), cue: this.outLink(OUT_CUE) }).mount();
     return this;
   }
 
@@ -427,8 +445,8 @@ export class WebRouter {
     const rows = Object.keys(RECEIVERS).map((k) => {
       const idx = +k;
       const c = INPUTS[idx];
-      // Left: presets, the stream, the eye; right: the meters with the pairs under them; the
-      // mixer below both. data-ams on the card: both key rows are one AMS-81.
+      // Left: presets, the stream, the eye; right: the AMS-81, a strip per channel (its meter right
+      // beside its fader), the pairs under the CH ONs. data-ams on the card: both key rows are one AMS-81.
       return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
         <div class="wr-rx-top"><div class="wr-rx-left wbs-mod">
         <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${c.tag}</span></div>
@@ -447,12 +465,12 @@ export class WebRouter {
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
         ${drawEye ? `<canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
-        </div><div class="wr-rx-right wbs-mod">
-        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div>
-        ${meters ? `<div class="wr-rx-meters" data-rx-meters="${RECEIVERS[idx].rx}" aria-label="${c.name} channel meters"></div>` : ''}
-        <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
         </div></div>
-        <div class="wr-ams-grid wbs-mod" data-ams-grid="${idx}" hidden></div>
+        <div class="wr-ams-grid wbs-mod" data-ams-grid="${idx}">
+        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div>
+        <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${Array.from({ length: 8 }, (_, ch) => mixStrip(ch, !!meters)).join('')}</div>
+        <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
+        </div>
       </section>`;
     }).join('<i class="wbs-spacer" aria-hidden="true"></i>');
     // Only modules (docs/MODULE-CONTRACT.md): each receiver its stream module, its AMS-81 meters, its mixer
@@ -846,7 +864,7 @@ export class WebRouter {
   private renderHtml(): string {
     return `
       <div class="wr-rack">
-        <div class="wr-grid-card">
+        <div class="wr-grid-card" style="--wr-rows:${INPUTS.length};--wr-rows-off:${IN_POD33}">
           <div class="wr-wire-wrap">
           <svg class="wr-wires" aria-hidden="true"></svg>
           <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix: inputs down, outputs across">
@@ -854,21 +872,20 @@ export class WebRouter {
               <!-- Only modules: one wide input module, then a tall skinny module per output (WBS · screw · name, screw at the foot) -->
               <tr class="wr-mod-top" aria-hidden="true">
                 <th class="wr-grid-in"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>INPUTS</span></div></th>
-                ${OUTPUTS.map((_, i) => `<th class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
+                ${GRID_COLS.map((i) => `<th class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
               </tr>
               <tr>
               <th class="wr-grid-corner" aria-label="Inputs down, outputs across"></th>
-              ${OUTPUTS.map((o, i) => this.renderOutputCell(o, i)).join('')}
+              ${GRID_COLS.map((i) => this.renderOutputCell(OUTPUTS[i], i)).join('')}
             </tr></thead>
             <tbody>${INPUTS.map((c, r) => this.renderInputRow(c, r)).join('')}</tbody>
             <tfoot><tr class="wr-mod-foot" aria-hidden="true">
               <td><i class="dv-screw"></i></td>
-              ${OUTPUTS.map((_, i) => `<td class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></td>`).join('')}
+              ${GRID_COLS.map((i) => `<td class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></td>`).join('')}
             </tr></tfoot>
           </table>
           </div>
-          <!-- The headphones (M475A), then the hardware outputs: modules at the end of the routing bay -->
-          <section class="wbs-mod wr-hp-mod" aria-label="Headphones"></section>
+          <!-- The M475As (Cue/HP, then one per hardware output: M475aBank), then the hardware outputs -->
           <section class="wbs-mod wr-hw-mod" aria-label="Hardware outputs">
             <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>HW OUT</span></div>
             <div class="wr-hw-card"></div>
@@ -880,7 +897,7 @@ export class WebRouter {
 
   /** Row header = the input strip: tag · name · level, VU pair, ENGAGE. The crosspoints follow. */
   private renderInputRow(c: RouterChannel, idx: number): string {
-    const cells = OUTPUTS.map((o, col) => `
+    const cells = GRID_COLS.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
       <td class="wr-td-crosspoint${col >= OUT_CUE ? ' wr-tap-only' : ''}">
         <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" title="${c.name} → ${o.name}" aria-label="${c.name} to ${o.name}">
           <span class="wr-matrix-led"></span>
@@ -896,7 +913,7 @@ export class WebRouter {
           ${idx === IN_TAB ? `<div class="wr-strip-info" id="wrTabInfo"></div>` : ''}
           ${idx === IN_SOUNDCARD ? `<select class="wr-rx-pick" data-sc-pick aria-label="${c.name} device"><option value="">Default input</option></select>` : ''}
           ${isRxRow(idx) ? `<div class="wr-strip-info wr-rx-info wr-rx-open" data-rx-info="${idx}" data-rx-open="1" role="link" title="Choose the stream in the Receivers tab"></div>` : ''}
-          ${this.meterPair('wrIn', idx, `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`)}
+          ${this.meterPair('wrIn', idx)}${this.art ? `<span class="wr-strip-tag wr-pill-${c.pill}" hidden></span>` : ''}
         </div>
       </th>${cells}</tr>`;
   }
@@ -918,7 +935,6 @@ export class WebRouter {
                 : `<span class="wr-strip-name">${SHORT_OUT[idx]}</span>`}
           </div>
           ${this.meterPair('wrOut', idx, tag)}
-          ${idx === OUT_SPEAKERS ? `<input type="range" class="wr-level" data-out-level="${idx}" min="0" max="1" step="0.01" value="${this.speakerLevel}" title="Speaker level" aria-label="Speaker level">` : ''}
         </div>
       </th>`;
   }
@@ -1276,35 +1292,42 @@ export class WebRouter {
         b.classList.toggle('active', v === sel);
         b.setAttribute('aria-pressed', String(v === sel));
       });
-      // A pair shows its two channels, a preset all eight; Lo/Ro is a fixed fold (no mixer)
+      // The eight strips stay (their meters run); a pair's two channels or a preset's eight take the
+      // hand, the rest are dark. Lo/Ro is a fixed fold: every fader dark.
       const mix = amsMix(a, sel);
-      grid.hidden = !mix;
-      if (!mix || grid.contains(document.activeElement)) continue;
+      const mixEl = grid.querySelector<HTMLElement>('.wr-mix');
+      if (!mixEl || mixEl.contains(document.activeElement)) continue;
       const pair = AMS_PAIRS.indexOf(sel);
-      const chans = pair >= 0 ? [2 * pair, 2 * pair + 1] : Array.from({ length: 8 }, (_, c) => c);
+      const chans = !mix ? [] : pair >= 0 ? [2 * pair, 2 * pair + 1] : Array.from({ length: 8 }, (_, c) => c);
       const slot = RECEIVERS[idx].slot;
-      const key = JSON.stringify([sel, mix, chs, chans.map((c) => this.amsMem[`${slot}|${sel}|${c + 1}`] ?? null)]);
+      const key = JSON.stringify([sel, mix ?? null, chs, chans.map((c) => this.amsMem[`${slot}|${sel}|${c + 1}`] ?? null)]);
       if (grid.dataset.key === key) continue;
       grid.dataset.key = key;
-      grid.innerHTML = `<div class="wr-mix" aria-label="${sel} mix">${chans.map((c) => {
-        const got = lrToPan(mix.L[c], mix.R[c]);
+      mixEl.setAttribute('aria-label', `${sel} mix`);
+      mixEl.querySelectorAll<HTMLElement>('[data-mix-ch]').forEach((strip) => {
+        const c = +strip.dataset.mixCh! - 1;
+        const live = chans.includes(c) && c < chs;
+        const got = mix ? lrToPan(mix.L[c], mix.R[c]) : { level: null, pan: 0 };
         const on = got.level !== null;
         // A dark channel shows where its fader was left (CH ON brings it back there)
         const mem = on ? null : this.amsMem[`${slot}|${sel}|${c + 1}`];
         const level = on ? got.level : mem && mem.level > FADER_OFF ? mem.level : null;
         const pan = on ? got.pan : mem ? mem.pan : got.pan;
-        const off = c >= chs;
         const lvl = level === null ? FADER_OFF : Math.max(AMS_MIN, Math.min(AMS_MAX, level));
-        return `<div class="wr-mix-ch${off ? ' wr-mix-none' : ''}" data-mix-ch="${c + 1}" data-on="${on ? '1' : ''}">
-          <span class="wr-mix-db">${level === null ? '' : `${lvl > 0 ? '+' : ''}${lvl}`}</span>
-          <div class="wr-pg" style="--pos:${pgPos(lvl)}">${PG_PLATE}<span class="wr-pg-cap" aria-hidden="true"></span>
-            <input type="range" class="wr-mix-fader" data-mix="lvl" min="${FADER_OFF}" max="${AMS_MAX}" step="0.5" value="${lvl}" aria-label="Channel ${c + 1} level" title="Channel ${c + 1} level (bottom = off; double-click: 0 dB)"${off ? ' disabled' : ''}></div>
-          <div class="wr-pan" style="--rot:${pan * 135}deg">${ELMA_KNOB}
-            <input type="range" class="wr-mix-pan" data-mix="pan" min="-1" max="1" step="0.05" value="${pan}" aria-label="Channel ${c + 1} pan" title="Channel ${c + 1}: where it leaves, left … right (double-click: centre)"${off ? ' disabled' : ''}></div>
-          <button type="button" class="wr-chon${on ? ' lit' : ''}" data-mix-on aria-pressed="${on}" aria-label="Channel ${c + 1} on" title="Channel ${c + 1} on / off"${off ? ' disabled' : ''}><span>CH ON</span></button>
-          <span class="wr-mix-n">${c + 1}</span>
-        </div>`;
-      }).join('')}</div>`;
+        strip.classList.toggle('wr-mix-none', !live);
+        strip.dataset.on = on ? '1' : '';
+        strip.querySelector('.wr-mix-db')!.textContent = level === null || !live ? '' : `${lvl > 0 ? '+' : ''}${lvl}`;
+        const fader = strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!;
+        const panEl = strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!;
+        const chon = strip.querySelector<HTMLButtonElement>('[data-mix-on]')!;
+        fader.value = String(lvl);
+        panEl.value = String(pan);
+        pgSet(fader);
+        elmaSet(panEl);
+        fader.disabled = panEl.disabled = chon.disabled = !live;
+        chon.classList.toggle('lit', on && live);
+        chon.setAttribute('aria-pressed', String(on && live));
+      });
     }
   }
 
@@ -1355,6 +1378,39 @@ export class WebRouter {
         info.classList.toggle('wr-rx-error', !!st?.error);
       }
     }
+  }
+
+  /**
+   * The Speakers (HW 1) or Cue/HP (HW 2) output as its M475A drives it: INPUT keys = the router's
+   * inputs (one at a time: the crosspoint of the hidden column; the lit key pressed again: off).
+   * Choosing an input is the unmute, as the Cue/HP crosspoint always was. On the Speakers the wheel is
+   * the speaker level (monitorGain) and MUTE the router's; Cue/HP keeps the TAP's knob and MUTE.
+   */
+  private outLink(col: number): RouterLink {
+    const cur = () => this.matrix.findIndex((r) => r[col]);
+    const link: RouterLink = {
+      inputs: () => INPUTS.map((c, row) => ({ row, label: c.name, ok: this.canRoute(row, col) })),
+      selected: cur,
+      select: (row) => {
+        const was = cur();
+        if (row < 0) { if (was >= 0) this.toggleCrosspoint(was, col); return; }
+        if (was !== row) this.toggleCrosspoint(row, col);
+        if (this.matrix[row][col] && this.outMutes[col]) {
+          this.outMutes[col] = false;
+          this.syncMonitor();
+          this.refresh();
+        }
+      },
+      onChange: (cb) => this.onChange(() => cb()),
+    };
+    if (col !== OUT_SPEAKERS) return link;
+    return {
+      ...link,
+      level: () => this.speakerLevel,
+      setLevel: (v) => this.setSpeakerLevel(v),
+      muted: () => this.outMutes[OUT_SPEAKERS],
+      setMute: (m) => { if (this.outMutes[OUT_SPEAKERS] !== m) this.toggleOut('mute', OUT_SPEAKERS); },
+    };
   }
 
   /** Force a source onto Monitor 1 (speakers) and unmute it. */
@@ -1580,8 +1636,6 @@ export class WebRouter {
     OUTPUTS.forEach((_, i) => {
       root.querySelector(`[data-out-dim="${i}"]`)?.classList.toggle('active', this.outDims[i]);
     });
-    const fader = root.querySelector<HTMLInputElement>('[data-out-level]');
-    if (fader && document.activeElement !== fader) fader.value = String(this.speakerLevel);
     // An output column is live when any live input is routed to it.
     OUTPUTS.forEach((_, o) => {
       const on = INPUTS.some((_, r) => this.isInputLive(r) && this.matrix[r][o]);
@@ -1634,7 +1688,7 @@ export class WebRouter {
       const colour = getComputedStyle(tag).backgroundColor;
       const live = this.isInputLive(r);
       const s0 = rel(strip.getBoundingClientRect());
-      const cols = OUTPUTS.map((_, c) => c).filter((c) => this.matrix[r][c]);
+      const cols = GRID_COLS.filter((c) => this.matrix[r][c] && btns.has(`${r},${c}`));
       if (!cols.length) return;
       const rowBtns = OUTPUTS.map((_, c) => btns.get(`${r},${c}`)!).filter(Boolean);
       const y = (rowBtns[0].t + rowBtns[0].b) / 2;
