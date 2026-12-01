@@ -414,9 +414,10 @@ export class WebRouter {
     const rows = Object.keys(RECEIVERS).map((k) => {
       const idx = +k;
       const c = INPUTS[idx];
-      // One column, top to bottom: presets, the stream, the eye, the meters, the pairs under
-      // their meters, then the mixer. data-ams on the card: both key rows are one AMS-81.
+      // Left: presets, the stream, the eye; right: the meters with the pairs under them; the
+      // mixer below both. data-ams on the card: both key rows are one AMS-81.
       return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
+        <div class="wr-rx-top"><div class="wr-rx-left">
         <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
         <div class="wr-rx-body">
           <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
@@ -431,9 +432,11 @@ export class WebRouter {
           <div class="wr-rx-addr" data-rx-addr="${idx}"></div>
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
-        ${drawEye ? `<canvas class="wr-rx-eye" width="120" height="120" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
+        ${drawEye ? `<canvas class="wr-rx-eye" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
+        </div><div class="wr-rx-right">
         ${meters ? `<div class="wr-rx-meters" data-rx-meters="${RECEIVERS[idx].rx}" aria-label="${c.name} channel meters"></div>` : ''}
         <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
+        </div></div>
         <div class="wr-ams-grid" data-ams-grid="${idx}" hidden></div>
         <div class="wr-speaker-deco" aria-hidden="true"></div>
       </section>`;

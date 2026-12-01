@@ -1616,7 +1616,11 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-rack { padding: 4px; }
 
 /* Receivers tab: receiver 1 and 2 side by side, each a card with the flow it listens to and what the TAP says */
-.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 300px)); gap: 8px; align-items: start; }
+.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 480px)); gap: 8px; align-items: start; }
+/* Left: presets, the stream, the eye; right: the meters and their pair keys; the mixer under both */
+.wr-rx-top { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
+.wr-rx-left { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; }
+.wr-rx-right { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
 /* One tight column: presets, stream, eye, meters, pairs under their meters, mixer */
 .wr-rx-card { padding: 6px 8px; min-width: 0; font: 600 0.75rem ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .wr-rx-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; }
@@ -1647,7 +1651,7 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-hw-bar i.hot { background: #ef4444; }
 
 /* Receivers tab: an eye per receiver, and a stream entered by hand */
-.wr-rx-eye { width: 120px; height: 120px; display: block; flex: none; }
+.wr-rx-eye { width: 180px; height: 180px; display: block; flex: none; }
 .wr-rx-custom { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: flex-start; }
 .wr-rx-custom [data-rx-ip-row] { display: inline-flex; gap: 6px; }
 .wr-rx-custom [hidden] { display: none !important; }
@@ -1711,8 +1715,8 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-art-tag { position: static; margin-top: 2px; }
 
 /* AMS-81 mixer: a strip per channel, vertical fader over a pan, the channel number at the foot */
-.wr-mix { display: flex; gap: 6px; align-items: stretch; padding: 4px 0; }
-.wr-mix-ch { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 54px; font: 600 0.66rem ui-monospace, monospace; }
+.wr-mix { display: flex; gap: 1px; align-items: stretch; padding: 4px 0; }
+.wr-mix-ch { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 48px; font: 600 0.66rem ui-monospace, monospace; }
 .wr-mix-ch.wr-mix-none { opacity: 0.35; }
 /* Penny & Giles fader (WBS B 12001): the plate is drawn, the cap (Re'an 24 × 15 mm) rides the slot, and an
    invisible range over the slot's travel takes the hand and the keyboard. 1.2 px/mm: 48 × 228 px; slot 16 % … 84 %. */
@@ -1740,10 +1744,11 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-mix-pan::-webkit-slider-thumb { width: 12px; height: 12px; }
 .wr-pg:has(.wr-mix-fader:focus-visible) { outline: 2px solid #38bdf8; outline-offset: 2px; border-radius: 3px; }
 .wr-mix-none .wr-pg-cap { filter: grayscale(1); }
-/* Elma ø21 knob (1.2 px/mm = 25 px): the drawing turns; an invisible range across the strip takes the hand
+/* Elma knob, 24 px (half the strip it used to fill: `.meter-unit svg` sized every svg to its box, so the rule
+   here is `.wr-pan .wr-elma` to win). The drawing turns; an invisible range across the strip takes the hand
    (drag left / right) and the keyboard. */
-.wr-pan { --rot: 0deg; position: relative; width: 54px; height: 28px; display: grid; place-items: center; }
-.wr-elma { width: 27px; height: 27px; display: block; pointer-events: none; }
+.wr-pan { --rot: 0deg; position: relative; width: 48px; height: 26px; display: grid; place-items: center; }
+.wr-pan .wr-elma { width: 24px; height: 24px; display: block; pointer-events: none; }
 .wr-elma-rot { transform: rotate(var(--rot)); transform-box: view-box; transform-origin: 0 0; }
 .wr-mix-pan { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
 .wr-pan:has(.wr-mix-pan:focus-visible) { outline: 2px solid #38bdf8; outline-offset: 1px; border-radius: 50%; }
