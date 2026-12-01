@@ -1896,3 +1896,13 @@ body.theme-wbs-ca #routerStage .wr-grid > * > tr > * {
 .wr-rx-pair.wbs-bay .wr-rx-card .wbs-mod :is(.wr-rx-name, .wr-rx-addr, .wr-strip-info, .wr-mix-ch) { color: inherit; }
 body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-rx-card :is(.wr-rx-pick, .wr-rx-in) { background: #f4f1e6; color: #111; border-color: #9a968a; }
 body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
+/* Receivers: the meters and the faders take the module's height (user: "taller things"); fader plates cream,
+   black legend (the receivers only) */
+.wr-rx-pair.wbs-bay .wr-rx-right .wr-rx-meters { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+.wr-rx-pair.wbs-bay .wr-rx-right .wr-rx-meters svg { height: 100%; width: auto; }
+.wr-rx-pair.wbs-bay .wr-ams-grid .wr-mix { flex: 1 1 auto; min-height: 0; }
+.wr-rx-pair.wbs-bay .wr-ams-grid .wr-mix-ch { width: auto; min-height: 0; }
+.wr-rx-pair.wbs-bay .wr-ams-grid .wr-pg { flex: 1 1 auto; height: auto; min-height: 160px; max-height: 480px; width: auto; aspect-ratio: 159 / 750; }
+.wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(1) { fill: #efe9d6; stroke: #8c897b; }
+.wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(2) { stroke: #d6cfb8; }
+.wr-rx-pair.wbs-bay .wr-pg-plate > g { fill: #111; }
