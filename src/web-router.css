@@ -1616,7 +1616,7 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-rack { padding: 4px; }
 
 /* Receivers tab: receiver 1 and 2 side by side, each a card with the flow it listens to and what the TAP says */
-.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 480px)); gap: 8px; align-items: start; }
+.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 480px)); justify-content: center; gap: 8px; align-items: start; }
 /* Left: presets, the stream, the eye; right: the meters and their pair keys; the mixer under both */
 .wr-rx-top { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
 .wr-rx-left { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; }
@@ -1624,6 +1624,12 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 /* One tight column: presets, stream, eye, meters, pairs under their meters, mixer */
 .wr-rx-card { padding: 6px 8px; min-width: 0; font: 600 0.75rem ui-monospace, monospace; display: flex; flex-direction: column; align-items: center; gap: 5px; }
 .wr-rx-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; }
+/* The receivers sit on black with white text (user, 2026-11-30); errors stay red, the CH tag keeps its pill */
+.wr-rx-pair .wr-rx-card { background: #000; color: #fff; border-color: #000; }
+.wr-rx-card .wr-rx-name, .wr-rx-card .wr-rx-addr, .wr-rx-card .wr-strip-info:not(.wr-rx-error), .wr-rx-card .wr-mix-ch { color: #fff; opacity: 1; }
+.wr-rx-card .wr-rx-pick, .wr-rx-card .wr-rx-in { background: #000; color: #fff; border-color: #fff; opacity: 1; }
+.wr-rx-card .wr-rx-pick option { background: #000; color: #fff; }
+.wr-rx-card .wr-ams-btn span { color: #fff; }
 .wr-ams-top, .wr-ams-pairs { justify-content: center; }
 /* a key under each meter pair: the micro POD-22 pairs sit 36 px apart (33 px key + 3) */
 .wr-ams-pairs { gap: 3px; }
