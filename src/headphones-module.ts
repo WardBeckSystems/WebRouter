@@ -69,8 +69,9 @@ const ICON = (kind: string) => `<svg viewBox="0 0 34 14" aria-hidden="true"><pat
 /** The level wheel, like the Renaissance console's monitor wheel: endless, ten turns from silence to full,
  *  faster the faster it is spun. */
 const TURNS = 10;
-/** Speed (turns a second, smoothed) → how far a turn goes: slow = fine (half), a flick up to eight times. */
-const accel = (speed: number) => Math.min(8, Math.max(0.5, 0.5 + speed * speed));
+/** Speed (turns a second, smoothed) → how far a turn goes: up to a turn a second exactly ten turns end to
+ *  end (user: "ten turns = full range"; slow hands make slow changes), faster flicks up to eight times. */
+const accel = (speed: number) => Math.min(8, Math.max(1, speed * speed));
 /** The LED ring: 25 lamps over 270° (7 o'clock to 5 o'clock), lit up to the level. */
 const LEDS = 25;
 const ledAngle = (i: number) => -135 + (270 * i) / (LEDS - 1);
@@ -155,14 +156,14 @@ export class HeadphonesModule {
       <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M475A</span></div>
       <div class="wbs-mod-label wr-hp-name">${this.sink ? '' : 'Cue/HP'}</div>
       <div class="wbs-mod-grp wr-hp-inputs" data-title="INPUT">${this.inputKeys()}</div>
-      ${this.sink ? '' : '<div class="wbs-mod-grp" data-title="HEADPHONES"><div class="wr-hp-list" aria-live="polite"></div></div>'}
+      ${this.sink ? '' : '<div class="wbs-mod-grp" data-title="HEADPHONES"><div class="wbs-sels wr-hp-list" aria-live="polite"></div></div>'}
       <div class="wr-hp-wheel" role="slider" tabindex="0" aria-label="${this.sink ? 'Output' : 'Headphone'} level" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"
         title="${this.sink ? 'Output' : 'Headphone'} level: spin the wheel (ten turns end to end; spin faster for bigger steps), or scroll; double-click: half">${wheelArt()}</div>
       <div class="wbs-mod-grp"><div class="wbs-keys" style="--wbs-keys:2">
         <button type="button" class="wbs-key wr-hp-mute" data-hp-key="mute" title="Mute the headphones">MUTE</button>
         <button type="button" class="wbs-key" data-hp-key="mono" title="L + R in both ears">MONO</button></div></div>
-      <div class="wbs-mod-grp" data-title="CEILING dBFS"><div class="wbs-sels" role="radiogroup" aria-label="Loudest the headphones may ever get">${CEILINGS.map(([v, l]) =>
-        `<button type="button" class="wbs-sel" data-hp-ceil="${v}" title="Never louder than ${l} dBFS peak${v === -12 ? ' (normal)' : ''}"><span>${l}</span></button>`).join('')}</div></div>`;
+      <div class="wbs-mod-grp" data-title="CEILING dBFS"><div class="wbs-keys" style="--wbs-keys:2" role="radiogroup" aria-label="Loudest the headphones may ever get">${CEILINGS.map(([v, l]) =>
+        `<button type="button" class="wbs-key" data-hp-ceil="${v}" title="Never louder than ${l} dBFS peak${v === -12 ? ' (normal)' : ''}">${l}</button>`).join('')}</div></div>`;
     this.el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('button');
       if (!b || !this.st) return;

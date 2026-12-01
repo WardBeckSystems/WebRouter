@@ -464,12 +464,16 @@ export class WebRouter {
           <div class="wr-rx-addr" data-rx-addr="${idx}"></div>
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
-        ${drawEye ? `<canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
+        ${drawEye ? `<span class="wr-rx-screen"><canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas></span>` : ''}
         </div></div>
-        <div class="wr-ams-grid wbs-mod" data-ams-grid="${idx}">
-        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div>
-        <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${Array.from({ length: 8 }, (_, ch) => mixStrip(ch, !!meters)).join('')}</div>
-        <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
+        <div class="wr-ams-grid wr-ams-split" data-ams-grid="${idx}">
+        <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
+          <section class="wbs-mod wr-ams-mod" aria-label="${c.name} AMS-81 ${v}">
+            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${v}</span></div>
+            ${meters ? `<div class="wr-ams-meters" aria-hidden="true">${[2 * p, 2 * p + 1].map((ch) => `<div class="wr-mix-meter" data-meter-ch="${ch}"></div>`).join('')}</div>` : ''}
+            <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, false)).join('')}</div>
+            <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pair ${v}"><button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button></div>
+          </section>`).join('')}</div>
         </div>
       </section>`;
     }).join('<i class="wbs-spacer" aria-hidden="true"></i>');
@@ -731,9 +735,30 @@ export class WebRouter {
     return out;
   }
 
+  /** What is routed into each transmitter's flow, input by input ("Browser Tab: <tab title>"), for its SDP i=. */
+  routedFrom(): Record<string, string[]> {
+    const out: Record<string, string[]> = {};
+    for (const [c, flow] of Object.entries(MXL_FLOW)) {
+      const col = +c;
+      out[flow] = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][col] && this.canRoute(r, col)).map((r) => {
+        const what = this.sourceName(r);
+        return what && what !== INPUTS[r].name ? `${INPUTS[r].name}: ${what}` : INPUTS[r].name;
+      });
+    }
+    return out;
+  }
+  private sentRoutedFrom = '';
+
   /** Tell the TAP any transmitter name that changed (its SDP, SAP and Bonjour follow). */
   private syncTxNames(): void {
     if (!this.daemonOnline) return;
+    // what feeds each flow: the TAP writes it into the SDP (i=) and re-announces on a change
+    const from = this.routedFrom();
+    const key = JSON.stringify(from);
+    if (key !== this.sentRoutedFrom) {
+      this.sentRoutedFrom = key;
+      this.post('/api/aes67', { routed_from: from });
+    }
     for (const [flow, name] of Object.entries(this.transmitterNames())) {
       const tx = this.tapTx[flow];
       if (!tx || tx.name === null || tx.name === name) continue; // an older TAP takes no names

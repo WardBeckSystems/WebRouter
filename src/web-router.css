@@ -1868,7 +1868,7 @@ body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
   background:
     var(--m498-trim) left top / 4px 100% no-repeat,
     var(--m498-trim) right top / 4px 100% no-repeat,
-    linear-gradient(90deg, #383e44 0%, #2c3136 6%, #25292e 94%, #1d2024 100%) !important;
+    var(--wbs-plate, linear-gradient(90deg, #383e44 0%, #2c3136 6%, #25292e 94%, #1d2024 100%)) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04); color: #e6eaee;
 }
 #routerStage .wr-grid .wr-grid-in, #hardwareStage .wr-grid .wr-grid-in { padding: 3px 10px !important; }
@@ -1928,11 +1928,12 @@ body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
 .wr-hp-leds circle { fill: #2a2e33; stroke: #0b0c0d; stroke-width: 0.4; }
 .wr-hp-leds circle.lit { fill: #4ade80; filter: drop-shadow(0 0 1.5px #22c55e); }
 body.theme-wbs-ca .wr-hp-leds circle:not(.lit) { fill: #b9b5a6; stroke: #8c897b; }
-.wr-hp-mod .wr-hp-list { display: flex; flex-direction: column; gap: 3px; }
 .wr-hp-mod .wr-hp-phone { cursor: default; }
 .wr-hp-mod .wr-hp-ramp::after { animation: wr-hp-ramp 0.6s ease-in-out infinite alternate; }
 @keyframes wr-hp-ramp { from { opacity: 0.4; } to { opacity: 1; } }
 .wr-hp-mod .wr-hp-none { font: 700 0.58rem 'Helvetica Neue', Helvetica, Arial, sans-serif; opacity: 0.6; }
+.wr-hp-mod .wr-hp-list:has(> .wr-hp-none)::before { display: none; } /* no phones: no strip, just the words */
+.wr-hp-mod .wr-hp-none { align-self: center; }
 .wr-hp-mod.wr-hp-off > :not(.wbs-mod-top) { opacity: 0.35; pointer-events: none; }
 .wr-hp-mod .wr-hp-mute.active { background: radial-gradient(circle at 45% 35%, #fecaca, #ef4444 60%, #991b1b); color: #fff; box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
 /* the hardware grid inside its module: no module tops of its own */
@@ -1969,5 +1970,30 @@ body.theme-wbs-ca .wr-hp-leds circle:not(.lit) { fill: #b9b5a6; stroke: #8c897b;
 #routerStage .wr-hw-grid .wr-grid-out-head { width: auto; }
 /* Speakers and Cue/HP M475As carry the router's nine inputs: keys a touch closer, and the wheel gives way
    (from the bay's height) before the module would spill past its foot */
-#routerStage .wr-hp-mod .wr-hp-inputs .wbs-sels { row-gap: 1px; }
-#routerStage .wr-hp-mod .wr-hp-wheel { width: clamp(64px, calc(100cqh - 404px), 120px); }
+#routerStage .wr-hp-mod .wr-hp-wheel { width: clamp(64px, calc(100cqh - 420px), 120px); } /* the wheel gives way before the row pitch does */
+/* Sticky south (user, 2026-12-01): INPUT at the top; the wheel, MUTE / MONO and CEILING at the foot of every
+   M475A, so they line up across the modules whatever the INPUT list's length. The groups keep the kit's one
+   row pitch (css/components/wbs-modules.css); the space between is what is left over. */
+.wr-hp-mod > .wr-hp-wheel { margin-top: auto; }
+
+/* AMS-81 as four modules, one per AES pair (user, 2026-12-01 "this is one module"): each its two
+   strips, the pair's meters on top of the faders (the module's meter at the top), the pair key at
+   the foot. The wrapper and .wr-mix only hold the modules side by side, no gaps. */
+.wr-ams-grid.wr-ams-split { display: flex !important; flex-direction: row; align-items: stretch; padding: 0 !important; background: none !important; overflow: visible; }
+.wr-ams-split > .wr-mix { display: flex; flex-direction: row; gap: 0; align-items: stretch; }
+.wr-ams-split .wr-ams-mod { display: flex; flex-direction: column; align-items: stretch; flex: none; width: auto; min-width: 0; padding-left: 6px; padding-right: 6px; }
+.wr-ams-split .wr-ams-meters { display: flex; justify-content: space-around; gap: 4px; height: 64px; flex: none; margin: 2px 4px 4px; }
+.wr-ams-split .wr-ams-meters { overflow: hidden; align-items: stretch; }
+.wr-rx-pair.wbs-bay .wr-ams-split .wr-ams-meters .wr-mix-meter { --pg-h: 64px; flex: 1 1 0; height: 100%; min-width: 0; justify-content: center; }
+.wr-rx-pair.wbs-bay .wr-ams-split .wr-ams-meters .wr-mix-meter svg { height: calc(100% - 4px); width: auto; max-width: 100%; }
+.wr-ams-split .wr-ams-strips { display: flex; gap: 0; flex: 1 1 auto; min-height: 0; }
+.wr-ams-split .wr-ams-pairs { display: flex; justify-content: center; margin-top: auto; padding-top: 4px; }
+
+/* the radar screens carry two screws on their bezel, left and right (user, 2026-12-01) */
+.wr-rx-screen { position: relative; display: block; }
+.wr-rx-screen::before, .wr-rx-screen::after {
+  content: ''; position: absolute; top: 50%; width: 14px; height: 14px; margin-top: -7px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 -9 18 18'%3E%3Ccircle r='8.5' fill='%23111315' stroke='%23454b52' stroke-width='0.8'/%3E%3Ccircle r='6' fill='%232c3136' stroke='%23687078' stroke-width='0.9'/%3E%3Cpath d='M-4 0H4M0-4V4' stroke='%23111315' stroke-width='1.4'/%3E%3C/svg%3E") center / 14px 14px no-repeat;
+}
+.wr-rx-screen::before { left: 4px; }
+.wr-rx-screen::after { right: 4px; }
