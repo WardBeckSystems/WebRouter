@@ -1890,7 +1890,7 @@ body.theme-wbs-ca #routerStage .wr-grid > * > tr > *, body.theme-wbs-ca #hardwar
 .wr-rx-pair.wbs-bay .wr-rx-card, .wr-rx-pair.wbs-bay .wr-rx-top { display: contents; }
 .wr-rx-pair.wbs-bay .wbs-mod { background: var(--wbs-face) !important; border: 0 !important; border-radius: 0 !important; padding: 6px 10px 26px !important; height: 100%; }
 .wr-rx-pair.wbs-bay .wr-rx-left { flex: 1 1 260px; max-width: 360px; justify-content: flex-start; }
-.wr-rx-pair.wbs-bay .wr-rx-left .wr-rx-eye { width: 90%; max-width: 100%; height: auto; min-height: 0; flex: 1 1 auto; object-fit: contain; aspect-ratio: 1; }
+.wr-rx-pair.wbs-bay .wr-rx-left .wr-rx-eye { aspect-ratio: 1; min-height: 0; }
 .wr-rx-pair.wbs-bay .wr-rx-right { flex: none; max-width: none; }
 .wr-rx-pair.wbs-bay .wr-ams-grid { flex: none; max-width: none; overflow: hidden; }
 .wr-rx-pair.wbs-bay .wr-ams-grid[hidden] { display: none; }
