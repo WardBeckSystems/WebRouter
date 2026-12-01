@@ -1616,7 +1616,28 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-rack { padding: 4px; }
 
 /* Receivers tab: receiver 1 and 2 side by side, each a card with the flow it listens to and what the TAP says */
-.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 480px)); justify-content: center; gap: 8px; align-items: start; }
+/* The receivers fill the space: 480 px each when small, wider when there is room, and on a wide
+   screen each spreads out (presets, stream and meters beside the mixer) */
+.wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 8px; align-items: start; container: wr-rx-pair / inline-size; }
+@container wr-rx-pair (min-width: 1700px) {
+  .wr-rx-pair .wr-rx-card { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px 24px; }
+  .wr-rx-pair .wr-rx-card .wr-rx-top { width: auto; flex: 0 1 560px; }
+  .wr-rx-pair .wr-rx-card .wr-ams-grid { align-self: flex-start; flex: 0 1 auto; }
+  /* the eye module and the fader module break out: each its own black module, the card only holds them */
+  .wr-rx-pair .wr-rx-card,
+  body.theme-wbs-ca .wr-rx-pair .wr-rx-card { background: transparent !important; padding: 0 !important; border: 0; }
+  .wr-rx-pair .wr-rx-card :is(.wr-rx-top, .wr-ams-grid:not([hidden])) { background: #000; padding: 8px; border-radius: 2px; }
+  body.theme-wbs-ca .wr-rx-pair .wr-rx-card :is(.wr-rx-top, .wr-ams-grid:not([hidden])) {
+    background:
+      var(--wr-screw) center top 6px / 18px 18px no-repeat,
+      var(--wr-screw) center bottom 6px / 18px 18px no-repeat,
+      var(--wr-trim) left top / 6px 100% no-repeat,
+      var(--wr-trim) right top / 6px 100% no-repeat,
+      #000;
+    padding: 30px 16px;
+  }
+  .wr-rx-pair .wr-rx-card .wr-speaker-deco { display: none; }
+}
 /* Left: presets, the stream, the eye; right: the meters and their pair keys; the mixer under both */
 .wr-rx-top { display: flex; gap: 10px; align-items: flex-start; width: 100%; }
 .wr-rx-left { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; min-width: 0; }
