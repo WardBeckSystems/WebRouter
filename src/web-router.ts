@@ -902,6 +902,31 @@ export class WebRouter {
     this.container.querySelectorAll('.wr-art-slot').forEach((slot) => slot.replaceChildren(...(t ? [t.tpl.cloneNode(true)] : [])));
   }
 
+  /**
+   * A stereo VU of POD-33 reference tone `n` (0-3) drawn into `host` (the Ref Tones page): the same
+   * meter as its router strip, at the level the tone is set to while the POD-33 runs. Returns the
+   * per-frame redraw.
+   */
+  refToneMeter(host: HTMLElement, n: number): () => void {
+    let built: MeterArt | null | undefined;
+    let l: Element | null = null, r: Element | null = null;
+    const build = () => {
+      built = this.art;
+      host.innerHTML = this.meterPair('wrRef', n);
+      if (this.art) {
+        const t = artTemplate(this.art);
+        host.querySelector('.wr-art-slot')?.replaceChildren(...(t ? [t.tpl.cloneNode(true)] : []));
+      }
+      l = host.querySelector(`#wrRefNeedleL${n}`);
+      r = host.querySelector(`#wrRefNeedleR${n}`);
+    };
+    return () => {
+      if (built !== this.art || !host.firstElementChild) build();
+      const db = this.pod33Engaged ? this.pod33Db(n) : [-60, -60];
+      this.setMeter(l ?? undefined, r ?? undefined, clampDb(db[0]), clampDb(db[1]));
+    };
+  }
+
   /** The strip's meter; with the console's meter art the channel ID sits on its black bezel. */
   private meterPair(prefix: string, idx: number, tag = ''): string {
     return this.art ? renderArtMeterPair(prefix, idx, this.art, tag) : renderMeterPair(prefix, idx);
