@@ -1790,3 +1790,24 @@ body.theme-wbs-dark .wr-speaker-deco {
   display: block; flex: 1; align-self: stretch; min-width: 60px; min-height: 120px; opacity: 0.9;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='23' height='34' viewBox='0 0 23 34'%3E%3Cg fill='none' stroke='%23444b52' stroke-width='1'%3E%3Cpath id='h' d='M0-9.5 8.2-4.75V4.75L0 9.5-8.2 4.75V-4.75Z'/%3E%3Cuse href='%23h' x='23'/%3E%3Cuse href='%23h' y='34'/%3E%3Cuse href='%23h' x='23' y='34'/%3E%3Cuse href='%23h' x='11.5' y='17'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 23px 34px repeat;
 }
+
+/* The micro POD-22s sit on black in every theme (their scale and CH legends are drawn for black),
+   like the module's own meter window */
+body .wr-rx-meters .p22-bg { fill: #08090b; }
+/* The mixer is centred in its receiver module (safe: a wider mixer still scrolls from its left edge) */
+.wr-rx-card .wr-ams-grid:not([hidden]) { display: flex; justify-content: safe center; }
+
+/* Ward-Beck.ca: each receiver is a module, faced like the pipeline lanes and the M460: silver trim
+   rails down both sides, a thumb screw centred at the top and the bottom */
+body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
+  --wr-screw: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-9 -9 18 18'%3E%3Ccircle r='8.5' fill='%23111315' stroke='%23454b52' stroke-width='0.8'/%3E%3Ccircle r='6' fill='%232c3136' stroke='%23687078' stroke-width='0.9'/%3E%3Cpath d='M-4 0H4M0-4V4' stroke='%23111315' stroke-width='1.4'/%3E%3C/svg%3E");
+  --wr-trim: linear-gradient(90deg, #fff 0%, #d2d6da 45%, #9ca2a8 55%, #e4e7ea 100%);
+  background:
+    var(--wr-screw) center top 6px / 18px 18px no-repeat,
+    var(--wr-screw) center bottom 6px / 18px 18px no-repeat,
+    var(--wr-trim) left top / 6px 100% no-repeat,
+    var(--wr-trim) right top / 6px 100% no-repeat,
+    #000;
+  padding: 30px 16px;
+  border-radius: 2px;
+}
