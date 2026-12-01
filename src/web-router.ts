@@ -1063,6 +1063,7 @@ export class WebRouter {
   selectInput(idx: number): void {
     if (!this.daemonOnline && idx >= IN_POD33) return; // generators and receivers need the TAP
     this.activeInput = idx;
+    this.inputIsFlow = false;
     const audio = this.audio;
     this.resumeAudio();
     // One input at a time: a generator left running would keep playing under the new input.
@@ -1453,7 +1454,22 @@ export class WebRouter {
 
   /** True while an MXL flow picked elsewhere (Data view) is the meter source instead of a router input. */
   get externalSource(): boolean {
-    return this.audio?.sourceType === 'mxl' && !isRxRow(this.activeInput);
+    const own = this.inputIsFlow && (this.audio as any)?.mxlFeed?.flowId === 'wbs-flow-master-stereo';
+    return this.audio?.sourceType === 'mxl' && !isRxRow(this.activeInput) && !own;
+  }
+
+  /** The meter reads the TAP's master bus as Soundcard In (only while that flow is the one metered). */
+  private inputIsFlow = false;
+
+  /**
+   * The meter's INPUT button plays router input `idx` by itself (no source is switched here):
+   * mark it as the router's active input so its strip, its column and its needles follow.
+   */
+  markInput(idx: number): void {
+    this.activeInput = idx;
+    this.inputIsFlow = true;
+    this.syncMonitor();
+    this.refresh();
   }
 
   private isInputLive(i: number): boolean {
