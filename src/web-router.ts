@@ -424,7 +424,8 @@ export class WebRouter {
       // Left: presets, the stream, the eye; right: the meters with the pairs under them; the
       // mixer below both. data-ams on the card: both key rows are one AMS-81.
       return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
-        <div class="wr-rx-top"><div class="wr-rx-left">
+        <div class="wr-rx-top"><div class="wr-rx-left wbs-mod">
+        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${c.tag}</span></div>
         <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"${v === 'LoRo' ? '' : ` title="Preset ${v}: tap to recall, hold to store the stream, faders, CH ONs and pans"`}><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
         <div class="wr-rx-body">
           <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
@@ -440,15 +441,16 @@ export class WebRouter {
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
         ${drawEye ? `<canvas class="wr-rx-eye" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
-        </div><div class="wr-rx-right">
+        </div><div class="wr-rx-right wbs-mod">
+        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div>
         ${meters ? `<div class="wr-rx-meters" data-rx-meters="${RECEIVERS[idx].rx}" aria-label="${c.name} channel meters"></div>` : ''}
         <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
         </div></div>
-        <div class="wr-ams-grid" data-ams-grid="${idx}" hidden></div>
-        <div class="wr-speaker-deco" aria-hidden="true"></div>
+        <div class="wr-ams-grid wbs-mod" data-ams-grid="${idx}" hidden></div>
       </section>`;
-    }).join('');
-    el.innerHTML = `<div class="wr-rack"><div class="wr-rx-pair" aria-label="Receivers: the flow each one listens to">${rows}</div></div>`;
+    }).join('<i class="wbs-spacer" aria-hidden="true"></i>');
+    // Only modules (docs/MODULE-CONTRACT.md): each receiver its stream module, its AMS-81 meters, its mixer
+    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the flow each one listens to">${rows}</div>`;
     el.addEventListener('change', (e) => {
       const t = e.target as HTMLSelectElement;
       if (t.dataset?.rxPick === undefined) return;

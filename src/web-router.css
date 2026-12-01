@@ -1880,3 +1880,19 @@ body.theme-wbs-ca #routerStage .wr-grid > * > tr > * {
     linear-gradient(180deg, #e3e0d4 0%, #d6d3c6 100%) !important;
   color: #2a2b2a; border-bottom-color: rgba(0, 0, 0, 0.06);
 }
+
+/* ───── Receivers on the WBS module contract (docs/MODULE-CONTRACT.md in XTM) ─────
+   The card and its top row are only grouping (display: contents): the stream module, the AMS-81 meter
+   module and the mixer stand straight in the bay, a spacer module between the two receivers. */
+#receiversStage { overflow: hidden !important; padding: 0 !important; }
+.wr-rx-pair.wbs-bay { display: flex; grid-template-columns: none; gap: 0; }
+.wr-rx-pair.wbs-bay .wr-rx-card, .wr-rx-pair.wbs-bay .wr-rx-top { display: contents; }
+.wr-rx-pair.wbs-bay .wbs-mod { background: var(--wbs-face) !important; border: 0 !important; border-radius: 0 !important; padding: 6px 10px 26px !important; height: 100%; }
+.wr-rx-pair.wbs-bay .wr-rx-left { flex: 1 1 260px; max-width: 360px; justify-content: flex-start; }
+.wr-rx-pair.wbs-bay .wr-rx-left .wr-rx-eye { width: 90%; max-width: 100%; height: auto; min-height: 0; flex: 1 1 auto; object-fit: contain; aspect-ratio: 1; }
+.wr-rx-pair.wbs-bay .wr-rx-right { flex: none; max-width: none; }
+.wr-rx-pair.wbs-bay .wr-ams-grid { flex: none; max-width: none; overflow: hidden; }
+.wr-rx-pair.wbs-bay .wr-ams-grid[hidden] { display: none; }
+.wr-rx-pair.wbs-bay .wr-rx-card .wbs-mod :is(.wr-rx-name, .wr-rx-addr, .wr-strip-info, .wr-mix-ch) { color: inherit; }
+body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-rx-card :is(.wr-rx-pick, .wr-rx-in) { background: #f4f1e6; color: #111; border-color: #9a968a; }
+body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
