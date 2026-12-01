@@ -95,7 +95,7 @@ const PG_PLATE = (() => {
   const marks: [number, string][] = [[15, '+15'], [10, '+10'], [5, '+5'], [0, '0'], [-5, '5'], [-10, '10'], [FADER_OFF, '∞']];
   const text = marks.map(([db, t]) => {
     const y = pgY(db) + 10;
-    return `<text x="34" y="${y}">${t}</text><text x="125" y="${y}">${t}</text>`;
+    return `<text x="34" y="${y}">${t}</text>`; // one scale, not the same twice (user: "less repeating")
   }).join('');
   const screw = (y: number) =>
     `<circle cx="79.5" cy="${y}" r="17" fill="#050505" stroke="#3a3a3a" stroke-width="3"/><circle cx="79.5" cy="${y}" r="9" fill="#9a9a9a"/><path d="M71 ${y}h17" stroke="#3a3a3a" stroke-width="3"/>`;
@@ -440,7 +440,7 @@ export class WebRouter {
           <div class="wr-rx-addr" data-rx-addr="${idx}"></div>
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
-        ${drawEye ? `<canvas class="wr-rx-eye" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
+        ${drawEye ? `<canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas>` : ''}
         </div><div class="wr-rx-right wbs-mod">
         <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div>
         ${meters ? `<div class="wr-rx-meters" data-rx-meters="${RECEIVERS[idx].rx}" aria-label="${c.name} channel meters"></div>` : ''}
