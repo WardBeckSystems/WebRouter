@@ -1843,9 +1843,10 @@ body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
 /* ───── Routing tab: only modules (user, 2026-11-30) ─────
    One wide input module, then one tall skinny module per output, its crosspoint keys stacked down it.
    The table stays underneath so every key lines up with its input; the modules stand side by side, no gaps. Module support extrusions (B 9906) across the top and bottom stay put; the modules scroll between. */
-#routingStage { overflow: hidden; }
+#routingStage, #hardwareStage { overflow: hidden !important; padding: 0 !important; }
 #routerStage { height: 100%; }
-#routerStage > .wr-rack {
+#hardwareStage > .wr-rack { height: 100%; }
+#routerStage > .wr-rack, #hardwareStage > .wr-rack {
   height: 100%; display: flex; flex-direction: column; padding: 18px 0; margin: 0;
   border: 0; border-radius: 0; box-shadow: none; position: relative;
   background:
@@ -1853,13 +1854,13 @@ body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
     linear-gradient(0deg, #e5e3d8 0%, #c6c3b3 40%, #8c897b 100%) left bottom / 100% 18px no-repeat,
     #15171a;
 }
-#routerStage > .wr-rack::after { content: ''; position: absolute; inset: 18px 0; pointer-events: none; border-top: 1px solid #5c5a50; border-bottom: 1px solid #5c5a50; }
-#routerStage .wr-grid-card { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 8px 10px; border: 0; background: none; box-shadow: none; overscroll-behavior: contain; }
-#routerStage .wr-grid { border-collapse: separate; border-spacing: 0; width: auto; min-width: 0; }
-#routerStage .wr-grid col, #routerStage .wr-grid .wr-grid-corner, #routerStage .wr-grid .wr-grid-in { width: 250px; }
-#routerStage .wr-grid-out-head { width: 86px; }
+#routerStage > .wr-rack::after, #hardwareStage > .wr-rack::after { content: ''; position: absolute; inset: 18px 0; pointer-events: none; border-top: 1px solid #5c5a50; border-bottom: 1px solid #5c5a50; }
+#routerStage .wr-grid-card, #hardwareStage .wr-grid-card { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 8px 10px; border: 0; background: none; box-shadow: none; overscroll-behavior: contain; }
+#routerStage .wr-grid, #hardwareStage .wr-grid { border-collapse: separate; border-spacing: 0; width: auto; min-width: 0; }
+#routerStage .wr-grid col, #routerStage .wr-grid .wr-grid-corner, #routerStage .wr-grid .wr-grid-in, #hardwareStage .wr-grid col, #hardwareStage .wr-grid .wr-grid-corner, #hardwareStage .wr-grid .wr-grid-in { width: 250px; }
+#routerStage .wr-grid-out-head, #hardwareStage .wr-grid-out-head { width: 86px; }
 /* every column a module face: M498 trim down both edges */
-#routerStage .wr-grid > * > tr > * {
+#routerStage .wr-grid > * > tr > *, #hardwareStage .wr-grid > * > tr > * {
   --m498-trim: linear-gradient(90deg, #fff 0%, #d2d6da 45%, #9ca2a8 55%, #e4e7ea 100%);
   background:
     var(--m498-trim) left top / 4px 100% no-repeat,
@@ -1867,13 +1868,13 @@ body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
     linear-gradient(90deg, #383e44 0%, #2c3136 6%, #25292e 94%, #1d2024 100%) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04); color: #e6eaee;
 }
-#routerStage .wr-grid .wr-grid-in { padding: 3px 10px !important; }
-#routerStage .wr-grid-out-head { padding: 4px 8px !important; }
-#routerStage .wr-mod-top > * { padding: 8px 12px 4px !important; border-radius: 2px 2px 0 0; border: 0 !important; }
-#routerStage .wr-mod-top .dv-screw, #routerStage .wr-mod-foot .dv-screw { margin: 0 auto; }
-#routerStage .wr-mod-top .dv-m498-top { color: inherit; }
-#routerStage .wr-mod-foot > * { padding: 10px 0 6px !important; border: 0 !important; border-radius: 0 0 2px 2px; }
-body.theme-wbs-ca #routerStage .wr-grid > * > tr > * {
+#routerStage .wr-grid .wr-grid-in, #hardwareStage .wr-grid .wr-grid-in { padding: 3px 10px !important; }
+#routerStage .wr-grid-out-head, #hardwareStage .wr-grid-out-head { padding: 4px 8px !important; }
+#routerStage .wr-mod-top > *, #hardwareStage .wr-mod-top > * { padding: 8px 12px 4px !important; border-radius: 2px 2px 0 0; border: 0 !important; }
+#routerStage .wr-mod-top .dv-screw, #routerStage .wr-mod-foot .dv-screw, #hardwareStage :is(.wr-mod-top, .wr-mod-foot) .wbs-screw { margin: 0 auto; }
+#routerStage .wr-mod-top .dv-m498-top, #hardwareStage .wr-mod-top .dv-m498-top { color: inherit; }
+#routerStage .wr-mod-foot > *, #hardwareStage .wr-mod-foot > * { padding: 10px 0 6px !important; border: 0 !important; border-radius: 0 0 2px 2px; }
+body.theme-wbs-ca #routerStage .wr-grid > * > tr > *, body.theme-wbs-ca #hardwareStage .wr-grid > * > tr > * {
   background:
     var(--m498-trim) left top / 4px 100% no-repeat,
     var(--m498-trim) right top / 4px 100% no-repeat,

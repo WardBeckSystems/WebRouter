@@ -127,8 +127,12 @@ export class HwOutputs {
       </tr>`).join('');
     this.el.innerHTML = `
       <table class="wr-matrix-table wr-grid wr-hw-grid" aria-label="Hardware outputs: sources down, sound card outputs across">
-        <thead><tr><th class="wr-grid-corner wr-hw-corner">HARDWARE</th>${head}</tr></thead>
+        <thead>
+          <!-- Only modules: one wide source module, a tall skinny module per sound card output -->
+          <tr class="wr-mod-top" aria-hidden="true"><th class="wr-grid-in"><div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>SOURCES</span></div></th>${st.outputs.map(() => '<th><i class="wbs-screw"></i></th>').join('')}</tr>
+          <tr><th class="wr-grid-corner wr-hw-corner"></th>${head}</tr></thead>
         <tbody>${rows}</tbody>
+        <tfoot><tr class="wr-mod-foot" aria-hidden="true"><td><i class="wbs-screw"></i></td>${st.outputs.map(() => '<td><i class="wbs-screw"></i></td>').join('')}</tr></tfoot>
       </table>`;
   }
 }
