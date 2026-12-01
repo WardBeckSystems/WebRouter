@@ -28,7 +28,7 @@ export interface HwOutState {
 
 /** "GP104 High Definition Audio Controller Digital Stereo (HDMI 2)" → "HDMI 2"; the output that HW 1 reaches is the Speakers. */
 export const outputName = (o: HwOutState): string =>
-  o.hears.includes('wbs_hw1') ? 'Speakers' : o.label.match(/\(([^)]+)\)\s*$/)?.[1] ?? (o.card_name || o.label || o.sink);
+  o.hears.includes('wbs_hw1') || o.source === 'wbs_hw1' ? 'Speakers' : o.label.match(/\(([^)]+)\)\s*$/)?.[1] ?? (o.card_name || o.label || o.sink);
 
 /**
  * The router's side of an M475A (the Speakers and Cue/HP: their grid columns are gone, their M475As

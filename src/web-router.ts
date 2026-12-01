@@ -906,7 +906,7 @@ export class WebRouter {
             <tbody>${INPUTS.map((c, r) => this.renderInputRow(c, r)).join('')}</tbody>
             <tfoot><tr class="wr-mod-foot" aria-hidden="true">
               <td><i class="dv-screw"></i></td>
-              ${GRID_COLS.map((i) => `<td class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></td>`).join('')}
+              ${GRID_COLS.map((i) => `<td class="wr-out-foot${i >= OUT_CUE ? ' wr-tap-only' : ''}">${this.outName(i)}<i class="dv-screw"></i></td>`).join('')}
             </tr></tfoot>
           </table>
           </div>
@@ -943,7 +943,17 @@ export class WebRouter {
       </th>${cells}</tr>`;
   }
 
-  /** Column head: each output's tag, name, -20 dB dim and its VU meter, above its crosspoints. */
+  /** An output's name, at the foot of its column (the 400 Hz one switches 400 / 100 Hz, an MXL one opens its flow). */
+  private outName(idx: number): string {
+    const c = OUTPUTS[idx];
+    return idx === OUT_POD33_LOW
+      ? `<button type="button" class="wr-strip-name wr-btn-hz" data-low-hz="1" id="wrLowHz" title="Switch POD-33 400 Hz / 100 Hz">${this.pod33LowHz} Hz</button>`
+      : c.pill === 'mxl'
+        ? `<button type="button" class="wr-strip-name wr-btn-open-flow" data-open-flow="${idx}" title="Open the ${c.name} MXL transmitter">${SHORT_OUT[idx]}</button>`
+        : `<span class="wr-strip-name">${SHORT_OUT[idx]}</span>`;
+  }
+
+  /** Column head: each output's tag above its VU meter, above its crosspoints. */
   private renderOutputCell(c: RouterChannel, idx: number): string {
     const tag = c.pill === 'mxl'
       ? `<button type="button" class="wr-strip-tag wr-pill-mxl wr-btn-open-flow" data-open-flow="${idx}" title="Open the ${c.name} MXL transmitter">${c.tag}</button>`
@@ -951,15 +961,9 @@ export class WebRouter {
     return `
       <th class="wr-grid-out-head wr-grid-out${idx >= OUT_CUE ? ' wr-tap-only' : ''}" scope="col">
         <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
-          <div class="wr-strip-top">
-            ${this.art ? '' : tag}
-            ${idx === OUT_POD33_LOW
-              ? `<button type="button" class="wr-strip-name wr-btn-hz" data-low-hz="1" id="wrLowHz" title="Switch POD-33 400 Hz / 100 Hz">${this.pod33LowHz} Hz</button>`
-              : c.pill === 'mxl'
-                ? `<button type="button" class="wr-strip-name wr-btn-open-flow" data-open-flow="${idx}" title="Open the ${c.name} MXL transmitter">${SHORT_OUT[idx]}</button>`
-                : `<span class="wr-strip-name">${SHORT_OUT[idx]}</span>`}
-          </div>
-          ${this.meterPair('wrOut', idx, tag)}
+          <!-- the meter's label above it; the output's name is at the foot of its column (user, 2026-12-01) -->
+          <div class="wr-strip-top wr-out-tagrow">${tag}</div>
+          ${this.meterPair('wrOut', idx)}
         </div>
       </th>`;
   }
