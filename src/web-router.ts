@@ -310,7 +310,7 @@ export class WebRouter {
   /** Last local Bit Buddy change: polls just after it may predate the daemon applying it. */
   private bbLocalAt = 0;
 
-  private needles: { inL: Element[]; inR: Element[]; outL: Element[]; outR: Element[] } = { inL: [], inR: [], outL: [], outR: [] };
+  private needles: { inL: Element[]; inR: Element[]; inP: Element[]; outL: Element[]; outR: Element[]; outP: Element[] } = { inL: [], inR: [], inP: [], outL: [], outR: [], outP: [] };
   private built = false;
   private rxIdle = 0;
   private kickTimers: number[] = [];
@@ -371,6 +371,8 @@ export class WebRouter {
       inR: INPUTS.map((_, i) => q(`#wrInNeedleR${i}`)),
       outL: OUTPUTS.map((_, i) => q(`#wrOutNeedleL${i}`)),
       outR: OUTPUTS.map((_, i) => q(`#wrOutNeedleR${i}`)),
+      inP: INPUTS.map((_, i) => q(`#wrInNeedleP${i}`)),
+      outP: OUTPUTS.map((_, i) => q(`#wrOutNeedleP${i}`)),
     };
     this.tabInfoEl = q('#wrTabInfo');
     this.tabKey = '';
@@ -909,7 +911,7 @@ export class WebRouter {
    */
   refToneMeter(host: HTMLElement, n: number): () => void {
     let built: MeterArt | null | undefined;
-    let l: Element | null = null, r: Element | null = null;
+    let l: Element | null = null, r: Element | null = null, p: Element | null = null;
     const build = () => {
       built = this.art;
       host.innerHTML = this.meterPair('wrRef', n);
@@ -919,11 +921,12 @@ export class WebRouter {
       }
       l = host.querySelector(`#wrRefNeedleL${n}`);
       r = host.querySelector(`#wrRefNeedleR${n}`);
+      p = host.querySelector(`#wrRefNeedleP${n}`);
     };
     return () => {
       if (built !== this.art || !host.firstElementChild) build();
-      const db = this.pod33Engaged ? this.pod33Db(n) : [-60, -60];
-      this.setMeter(l ?? undefined, r ?? undefined, clampDb(db[0]), clampDb(db[1]));
+      const db: [number, number] = this.pod33Engaged ? this.pod33Db(n) : [-60, -60];
+      this.setMeter(l ?? undefined, r ?? undefined, clampDb(db[0]), clampDb(db[1]), p, this.rowPhase(IN_POD33 + n, db, null));
     };
   }
 
@@ -1642,12 +1645,39 @@ export class WebRouter {
     return [base + j, bMuted ? -60 : base - j];
   }
 
-  private setMeter(l: Element | undefined, r: Element | undefined, dbL: number, dbR: number): void {
+  private setMeter(l: Element | undefined, r: Element | undefined, dbL: number, dbR: number, p?: Element | null, phase = 0): void {
     const a = this.art;
     const ang = (db: number) => (a ? a.angle(db) : vuDbToAngle(db)).toFixed(1);
     const [xl, xr, y] = a ? [a.pivot[0], a.pivot[0], a.pivot[1]] : [PIVOT_L, PIVOT_R, PIVOT_Y];
     l?.setAttribute('transform', `rotate(${ang(dbL)} ${xl} ${y})`);
     r?.setAttribute('transform', `rotate(${ang(dbR)} ${xr} ${y})`);
+    if (p) {
+      // PHASE: a fraction of the scale, rest (0) to full scale (1)
+      const rest = a ? a.angle(-60) : -42, full = a ? a.angle(3) : 42;
+      p.setAttribute('transform', `rotate(${(rest + (full - rest) * Math.max(0, Math.min(1, phase))).toFixed(1)} ${xl} ${y})`);
+    }
+  }
+
+  /** PHASE needle position of a pair: 1 in phase, 0.5 out of phase, 0.75 one side only, 0 with nothing. */
+  private static phasePos(db: [number, number], kind: 'stereo' | 'invert' | 'one'): number {
+    const l = db[0] > -55, r = db[1] > -55;
+    if (!l && !r) return 0;
+    if (!(l && r) || kind === 'one') return 0.75;
+    return kind === 'invert' ? 0.5 : 1;
+  }
+
+  /** What a row carries, for its PHASE needle (live audio uses the engine's correlation). */
+  private rowPhase(i: number, db: [number, number], corr: number | null): number {
+    if (isPod33Row(i)) {
+      const m = (this.pod33Outputs[i - IN_POD33] ?? this.pod33Config).channelMode;
+      return WebRouter.phasePos(db, m === 'invert' ? 'invert' : m === 'stereo' ? 'stereo' : 'one');
+    }
+    if (i === IN_BITBUDDY && this.bitBuddyEngaged) {
+      const b = this.bitBuddyConfig;
+      return WebRouter.phasePos(db, b.bOff ? 'one' : b.invert ? 'invert' : 'stereo');
+    }
+    if (corr === null || (db[0] <= -55 && db[1] <= -55)) return 0;
+    return Math.max(0, Math.min(1, 0.75 + 0.25 * corr));
   }
 
   /** The shared tab behind CH 2 (from the audio engine), or null when nothing is shared. */
@@ -1833,7 +1863,9 @@ export class WebRouter {
       if (i === this.activeInput && !this.externalSource && (i !== IN_TAB || this.tabInfo)) return [vuL, vuR];
       return [-60, -60];
     });
-    rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1]));
+    const corr = typeof levels?.phaseCorrelation === 'number' ? levels.phaseCorrelation : null;
+    const rowP = rowDb.map((db, i) => this.rowPhase(i, db, i === this.activeInput ? corr : null));
+    rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1], n.inP[i], rowP[i]));
     // An output hears the power sum of the inputs routed to it, so each meter shows its own inputs.
     const sumDb = (dbs: number[]) => {
       const p = dbs.reduce((a, d) => a + (d > -60 ? Math.pow(10, d / 10) : 0), 0);
@@ -1859,7 +1891,11 @@ export class WebRouter {
         db = [clampDb(db[0] + dim), clampDb(db[1] + dim)];
       }
       this.outDb[o] = db;
-      this.setMeter(n.outL[o], n.outR[o], db[0], db[1]);
+      // an output's phase: its live routed input's (the first), or the engine's for an MXL feed
+      const src = INPUTS.map((_, r) => r).find((r) => this.matrix[r][o] && this.isInputLive(r));
+      const outP = this.outMutes[o] || (db[0] <= -55 && db[1] <= -55) ? 0
+        : src !== undefined ? rowP[src] : corr !== null ? Math.max(0, Math.min(1, 0.75 + 0.25 * corr)) : 0;
+      this.setMeter(n.outL[o], n.outR[o], db[0], db[1], n.outP[o], outP);
     });
   }
 }

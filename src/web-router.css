@@ -1835,3 +1835,6 @@ body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
 /* A held preset key has stored the mix: it flashes white once */
 .wr-ams-btn.wr-ams-stored { animation: wrAmsStored 0.9s ease-out; }
 @keyframes wrAmsStored { 0%, 30% { box-shadow: 0 0 0 2px #fff, 0 0 14px 4px rgba(255, 255, 255, 0.8); } 100% { box-shadow: none; } }
+/* The PHASE needle (green): full scale in phase, half out of phase, at rest with nothing */
+.wr-meter-needle.wr-meter-needle-p, body .wr-meter-needle.wr-meter-needle-p { stroke: #16a34a; stroke-width: 1.2; opacity: 0.9; }
+.wr-art-needle-p { stroke: #16a34a; opacity: 0.9; }

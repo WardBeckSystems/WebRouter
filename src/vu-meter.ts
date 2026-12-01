@@ -1,7 +1,8 @@
 /*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
 /**
  * Stereo broadcast VU meter (SVG) used on every router strip.
- * One face, one scale, two needles on the same pivot: L is black, R is red.
+ * One face, one scale, three needles on the same pivot: L is black, R is red, PHASE is green
+ * (full scale in phase, half out of phase, at rest with nothing).
  * No scale numbers, channel letters or VU legend.
  */
 
@@ -35,7 +36,7 @@ function meterFace(idL: string, idR: string, cx: number): string {
     const a = vuDbToAngle(db);
     return `<path d="M ${polar(cx, ARC_R, a)} L ${polar(cx, ARC_R + 5, a)}" class="${db >= 0 ? 'wr-meter-tick-red' : 'wr-meter-tick'}" />`;
   }).join('');
-  const needle = (id: string, ch: 'l' | 'r') => `
+  const needle = (id: string, ch: 'l' | 'r' | 'p') => `
       <g id="${id}" class="wr-needle-group" transform="rotate(-42 ${cx} ${PIVOT_Y})">
         <line x1="${cx}" y1="${PIVOT_Y}" x2="${cx}" y2="${PIVOT_Y - NEEDLE}" class="wr-meter-needle wr-meter-needle-${ch}" />
       </g>`;
@@ -45,7 +46,7 @@ function meterFace(idL: string, idR: string, cx: number): string {
       <rect x="${cx - 45}" y="3" width="90" height="54" rx="3" class="wr-meter-face" />
       <path d="M ${polar(cx, ARC_R, a20)} A ${ARC_R} ${ARC_R} 0 0 1 ${polar(cx, ARC_R, a0)}" class="wr-meter-arc-norm" />
       <path d="M ${polar(cx, ARC_R, a0)} A ${ARC_R} ${ARC_R} 0 0 1 ${polar(cx, ARC_R, a3)}" class="wr-meter-arc-over" />
-      ${ticks}${needle(idR, 'r')}${needle(idL, 'l')}
+      ${ticks}${needle(idL.replace('NeedleL', 'NeedleP'), 'p')}${needle(idR, 'r')}${needle(idL, 'l')}
       <circle cx="${cx}" cy="${PIVOT_Y}" r="3" class="wr-meter-hub" />
     </g>`;
 }
@@ -88,7 +89,7 @@ export function renderArtMeterPair(prefix: string, idx: number, art: MeterArt, o
   const [wx, wy, ww, wh, wr] = art.window;
   const rest = art.angle(-60).toFixed(1);
   const clip = `${prefix}Win${idx}`;
-  const needle = (id: string, ch: 'l' | 'r') => `
+  const needle = (id: string, ch: 'l' | 'r' | 'p') => `
         <g id="${id}" class="wr-needle-group" transform="rotate(${rest} ${px} ${py})">
           <line x1="${px}" y1="${py}" x2="${px}" y2="${py - art.length}" class="wr-art-needle wr-art-needle-${ch}" vector-effect="non-scaling-stroke"/>
         </g>`;
@@ -97,7 +98,7 @@ export function renderArtMeterPair(prefix: string, idx: number, art: MeterArt, o
       <svg class="wr-theme-meter-svg" viewBox="${bx} ${by} ${bw} ${bh}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <clipPath id="${clip}"><rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="${wr}"/></clipPath>
         <g class="wr-art-slot" pointer-events="none"></g>
-        <g clip-path="url(#${clip})">${needle(`${prefix}NeedleR${idx}`, 'r')}${needle(`${prefix}NeedleL${idx}`, 'l')}</g>
+        <g clip-path="url(#${clip})">${needle(`${prefix}NeedleP${idx}`, 'p')}${needle(`${prefix}NeedleR${idx}`, 'r')}${needle(`${prefix}NeedleL${idx}`, 'l')}</g>
       </svg>
       ${overlay ? `<div class="wr-art-tag">${overlay}</div>` : ''}
     </div>`;

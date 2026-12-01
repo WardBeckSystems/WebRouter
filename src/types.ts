@@ -99,6 +99,8 @@ export interface WebRouterAudio {
 export interface WebRouterLevels {
   vuDb?: ArrayLike<number>;
   dbfs?: ArrayLike<number>;
+  /** L/R correlation, -1 (out of phase) … +1 (in phase), for the PHASE needles */
+  phaseCorrelation?: number;
 }
 
 export interface WebRouterOptions {
