@@ -28,6 +28,7 @@ import {
 } from './types';
 import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair, vuDbToAngle, artTemplate, type MeterArt } from './vu-meter';
 import { HwOutputs } from './hw-outputs';
+import { HeadphonesModule } from './headphones-module';
 
 export const INPUTS: RouterChannel[] = [
   { tag: 'CH 1', name: 'Soundcard In', sub: 'Mic / Line In', pill: 'mic' },
@@ -393,7 +394,12 @@ export class WebRouter {
     this.wireObserver = new ResizeObserver(() => this.queueWires());
     const tbl = this.container.querySelector('.wr-grid');
     if (tbl) this.wireObserver.observe(tbl);
+    // The hardware grid and the headphones live at the end of the routing bay now
+    this.hwEl = this.container.querySelector<HTMLElement>('.wr-hw-mod');
+    this.hw = null;
     this.mountHw();
+    const hp = this.container.querySelector<HTMLElement>('.wr-hp-mod');
+    if (hp) new HeadphonesModule(hp, this.daemonUrl, ELMA_KNOB).mount();
     return this;
   }
 
@@ -861,6 +867,12 @@ export class WebRouter {
             </tr></tfoot>
           </table>
           </div>
+          <!-- The headphones (M475A), then the hardware outputs: modules at the end of the routing bay -->
+          <section class="wbs-mod wr-hp-mod" aria-label="Headphones"></section>
+          <section class="wbs-mod wr-hw-mod" aria-label="Hardware outputs">
+            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>HW OUT</span></div>
+            <div class="wr-hw-card"></div>
+          </section>
         </div>
 
       </div>`;
@@ -1675,12 +1687,15 @@ export class WebRouter {
     }
   }
 
-  /** PHASE needle position of a pair: 1 in phase, 0.5 out of phase, 0.75 one side only, 0 with nothing. */
+  /**
+   * PHASE needle position of a pair on the percentage scale, (correlation + 1) / 2: 1 (100 %) in phase,
+   * 0.5 (50 %) one side only, 0 (0 %) fully out of phase (user, 2026-12-01: "100 % out of phase → 0").
+   */
   private static phasePos(db: [number, number], kind: 'stereo' | 'invert' | 'one'): number {
     const l = db[0] > -55, r = db[1] > -55;
     if (!l && !r) return 0;
-    if (!(l && r) || kind === 'one') return 0.75;
-    return kind === 'invert' ? 0.5 : 1;
+    if (!(l && r) || kind === 'one') return 0.5;
+    return kind === 'invert' ? 0 : 1;
   }
 
   /** What a row carries, for its PHASE needle (live audio uses the engine's correlation). */
@@ -1694,7 +1709,7 @@ export class WebRouter {
       return WebRouter.phasePos(db, b.bOff ? 'one' : b.invert ? 'invert' : 'stereo');
     }
     if (corr === null || (db[0] <= -55 && db[1] <= -55)) return 0;
-    return Math.max(0, Math.min(1, 0.75 + 0.25 * corr));
+    return Math.max(0, Math.min(1, (corr + 1) / 2));
   }
 
   /** The shared tab behind CH 2 (from the audio engine), or null when nothing is shared. */

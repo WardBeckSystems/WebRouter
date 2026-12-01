@@ -1910,3 +1910,23 @@ body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
 .wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(1) { fill: #efe9d6; stroke: #8c897b; }
 .wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(2) { stroke: #d6cfb8; }
 .wr-rx-pair.wbs-bay .wr-pg-plate > g { fill: #111; }
+
+/* The headphones (M475A) and the hardware outputs: modules at the end of the routing bay */
+#routerStage .wr-grid-card { display: flex; align-items: stretch; }
+#routerStage .wr-grid-card > .wr-wire-wrap { flex: none; }
+#routerStage .wr-hp-mod { --wbs-mod-w: 170px; --wbs-mod-max: 200px; flex: none; width: 180px; }
+#routerStage .wr-hw-mod { flex: 0 1 auto; max-width: none; min-width: 0; }
+.wr-hp-mod .wr-hp-knob { width: 100%; height: 64px; }
+.wr-hp-mod .wr-hp-knob .wr-elma { width: 54px; height: 54px; transform: rotate(var(--rot)); }
+.wr-hp-mod .wr-hp-level { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ns-resize; writing-mode: vertical-lr; direction: rtl; }
+.wr-hp-mod .wr-hp-list { display: flex; flex-direction: column; gap: 3px; }
+.wr-hp-mod .wr-hp-phone { cursor: default; }
+.wr-hp-mod .wr-hp-ramp::after { animation: wr-hp-ramp 0.6s ease-in-out infinite alternate; }
+@keyframes wr-hp-ramp { from { opacity: 0.4; } to { opacity: 1; } }
+.wr-hp-mod .wr-hp-none { font: 700 0.58rem 'Helvetica Neue', Helvetica, Arial, sans-serif; opacity: 0.6; }
+.wr-hp-mod.wr-hp-off > :not(.wbs-mod-top) { opacity: 0.35; pointer-events: none; }
+.wr-hp-mod .wr-hp-mute.active { background: radial-gradient(circle at 45% 35%, #fecaca, #ef4444 60%, #991b1b); color: #fff; box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+/* the hardware grid inside its module: no module tops of its own */
+.wr-hw-mod .wr-hw-card { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0; border: 0; background: none; }
+.wr-hw-mod :is(.wr-mod-top, .wr-mod-foot) { display: none; }
+.wr-hw-mod .wr-grid > * > tr > * { background: none !important; }
