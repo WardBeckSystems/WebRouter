@@ -9,6 +9,8 @@ export interface Pod33Config {
   beep?: number;
   /** Beep the left channel only (the right stays steady): a stereo ident. */
   beepLeft?: boolean;
+  /** Pulses per second (1, 2, 10): a 10 ms 400 Hz square pulse on each tick of the UTC second; 0 = none */
+  pps?: number;
   levelDb: number;         // 0 … -40, -100 = off
   refClock: 'video' | 'aes' | 'int48' | 'int96';
   channelMode: 'stereo' | 'left' | 'right' | 'invert';

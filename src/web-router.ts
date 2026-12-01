@@ -292,7 +292,7 @@ export class WebRouter {
    * channel / phase; the reference lock is the unit's, shared. pod33Config is the output
    * being played (pod33Out).
    */
-  pod33Outputs: Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft'>[] = Array.from({ length: POD33_OUTS }, () => ({
+  pod33Outputs: Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>[] = Array.from({ length: POD33_OUTS }, () => ({
     freq: DEFAULT_POD33_CONFIG.freq, levelDb: DEFAULT_POD33_CONFIG.levelDb, channelMode: DEFAULT_POD33_CONFIG.channelMode,
   }));
   pod33Out = 0;
@@ -1076,7 +1076,8 @@ export class WebRouter {
           || (has('level_db') && tone.level_db !== c.levelDb)
           || (has('channel') && tone.channel !== c.channelMode)
           || (has('beep_hz') && tone.beep_hz !== (c.beep ?? 0))
-          || (has('beep_left') && tone.beep_left !== !!c.beepLeft)));
+          || (has('beep_left') && tone.beep_left !== !!c.beepLeft)
+          || (has('pps') && (tone.pps ?? 0) !== (c.pps ?? 0))));
         if (toneWrong) {
           console.info('[router] POD-33 tone out of step with the TAP: re-sent');
           this.post('/api/test_tone', { ...this.toneBody(), restart: this.pod33Engaged });
@@ -1494,11 +1495,11 @@ export class WebRouter {
   /** The output being played, as the TAP's /api/test_tone takes it. */
   private toneBody() {
     const c = this.pod33Config;
-    return { freq: c.freq, freq_r: c.freqR ?? null, level_db: c.levelDb, channel: c.channelMode, beep_hz: c.beep ?? 0, beep_left: !!c.beepLeft };
+    return { freq: c.freq, freq_r: c.freqR ?? null, level_db: c.levelDb, channel: c.channelMode, beep_hz: c.beep ?? 0, beep_left: !!c.beepLeft, pps: c.pps ?? 0 };
   }
 
   /** Update one POD-33 output (0-3); the one playing restarts with it. */
-  setPod33Output(n: number, patch: Partial<Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft'>>): void {
+  setPod33Output(n: number, patch: Partial<Pick<Pod33Config, 'freq' | 'freqR' | 'levelDb' | 'channelMode' | 'beep' | 'beepLeft' | 'pps'>>): void {
     const out = this.pod33Outputs[n];
     if (!out) return;
     Object.assign(out, patch);
@@ -1658,10 +1659,11 @@ export class WebRouter {
 
   /** A POD-33 output's level (VU dB L, R) from its own settings (default: the one playing). */
   private pod33Db(n = this.pod33Out): [number, number] {
-    const { levelDb, channelMode: m, freq, beep, beepLeft } = this.pod33Outputs[n] ?? this.pod33Config;
+    const { levelDb, channelMode: m, freq, beep, beepLeft, pps } = this.pod33Outputs[n] ?? this.pod33Config;
     const cal = freq === 0 || levelDb <= -100 ? -60 : levelDb + 18; // dBFS → VU (0 VU = -18 dBFS)
     // A beep: the tone is off for the second half of each 1/beep s, on both sides or the left only (as the TAP makes it)
-    const gap = !!beep && ((Date.now() / 1000) * beep) % 1 >= 0.5;
+    // (on the clock, as the TAP counts it: every tick on the UTC second; a PPS pulse is too short to show, so it flicks)
+    const gap = pps ? ((Date.now() / 1000) * pps) % 1 >= Math.max(0.1, 0.01 * pps) : !!beep && ((Date.now() / 1000) * beep) % 1 >= 0.5;
     return [m === 'right' || gap ? -60 : cal, m === 'left' || (gap && !beepLeft) ? -60 : cal];
   }
 
