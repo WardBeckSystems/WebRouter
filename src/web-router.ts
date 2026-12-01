@@ -1652,9 +1652,9 @@ export class WebRouter {
     l?.setAttribute('transform', `rotate(${ang(dbL)} ${xl} ${y})`);
     r?.setAttribute('transform', `rotate(${ang(dbR)} ${xr} ${y})`);
     if (p) {
-      // PHASE: a fraction of the scale, rest (0) to full scale (1)
-      const rest = a ? a.angle(-60) : -42, full = a ? a.angle(3) : 42;
-      p.setAttribute('transform', `rotate(${(rest + (full - rest) * Math.max(0, Math.min(1, phase))).toFixed(1)} ${xl} ${y})`);
+      // PHASE on the face's percentage scale (100% = 0 VU): p% = 20·log10(p) VU, at rest with nothing
+      const v = Math.max(0, Math.min(1, phase));
+      p.setAttribute('transform', `rotate(${v > 0.01 ? ang(20 * Math.log10(v)) : ang(-60)} ${xl} ${y})`);
     }
   }
 

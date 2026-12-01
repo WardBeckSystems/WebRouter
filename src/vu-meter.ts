@@ -38,7 +38,7 @@ function meterFace(idL: string, idR: string, cx: number): string {
   }).join('');
   const needle = (id: string, ch: 'l' | 'r' | 'p') => `
       <g id="${id}" class="wr-needle-group" transform="rotate(-42 ${cx} ${PIVOT_Y})">
-        <line x1="${cx}" y1="${PIVOT_Y}" x2="${cx}" y2="${PIVOT_Y - NEEDLE}" class="wr-meter-needle wr-meter-needle-${ch}" />
+        <line x1="${cx}" y1="${PIVOT_Y}" x2="${cx}" y2="${PIVOT_Y - (ch === 'p' ? NEEDLE * 0.6 : NEEDLE)}" class="wr-meter-needle wr-meter-needle-${ch}" />
       </g>`;
   return `
     <g class="wr-meter-subgroup">
@@ -91,7 +91,7 @@ export function renderArtMeterPair(prefix: string, idx: number, art: MeterArt, o
   const clip = `${prefix}Win${idx}`;
   const needle = (id: string, ch: 'l' | 'r' | 'p') => `
         <g id="${id}" class="wr-needle-group" transform="rotate(${rest} ${px} ${py})">
-          <line x1="${px}" y1="${py}" x2="${px}" y2="${py - art.length}" class="wr-art-needle wr-art-needle-${ch}" vector-effect="non-scaling-stroke"/>
+          <line x1="${px}" y1="${py}" x2="${px}" y2="${py - (ch === 'p' ? art.length * 0.8 : art.length)}" class="wr-art-needle wr-art-needle-${ch}" vector-effect="non-scaling-stroke"/>
         </g>`;
   return `
     <div class="wr-theme-meters-wrap wr-art-meter" title="L black · R red">
