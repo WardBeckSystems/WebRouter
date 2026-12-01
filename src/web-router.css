@@ -1620,8 +1620,9 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
    screen each spreads out (presets, stream and meters beside the mixer) */
 .wr-rx-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 8px; align-items: start; container: wr-rx-pair / inline-size; }
 @container wr-rx-pair (min-width: 1700px) {
-  .wr-rx-pair .wr-rx-card { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px 24px; }
-  .wr-rx-pair .wr-rx-card .wr-rx-top { width: auto; flex: 0 1 560px; }
+  /* the eye module and the mixer module side by side on the top row */
+  .wr-rx-pair .wr-rx-card { flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 10px 14px; }
+  .wr-rx-pair .wr-rx-card .wr-rx-top { width: auto; flex: 0 1 auto; min-width: 0; }
   .wr-rx-pair .wr-rx-card .wr-ams-grid { align-self: flex-start; flex: 0 1 auto; }
   /* the eye module and the fader module break out: each its own black module, the card only holds them */
   .wr-rx-pair .wr-rx-card,

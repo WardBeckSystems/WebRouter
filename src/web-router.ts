@@ -1631,9 +1631,11 @@ export class WebRouter {
 
   /** A POD-33 output's level (VU dB L, R) from its own settings (default: the one playing). */
   private pod33Db(n = this.pod33Out): [number, number] {
-    const { levelDb, channelMode: m, freq } = this.pod33Outputs[n] ?? this.pod33Config;
+    const { levelDb, channelMode: m, freq, beep, beepLeft } = this.pod33Outputs[n] ?? this.pod33Config;
     const cal = freq === 0 || levelDb <= -100 ? -60 : levelDb + 18; // dBFS → VU (0 VU = -18 dBFS)
-    return [m === 'right' ? -60 : cal, m === 'left' ? -60 : cal];
+    // A beep: the tone is off for the second half of each 1/beep s, on both sides or the left only (as the TAP makes it)
+    const gap = !!beep && ((Date.now() / 1000) * beep) % 1 >= 0.5;
+    return [m === 'right' || gap ? -60 : cal, m === 'left' || (gap && !beepLeft) ? -60 : cal];
   }
 
   private bitBuddyDb(): [number, number] {
