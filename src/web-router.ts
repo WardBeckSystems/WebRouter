@@ -842,11 +842,21 @@ export class WebRouter {
           <div class="wr-wire-wrap">
           <svg class="wr-wires" aria-hidden="true"></svg>
           <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix: inputs down, outputs across">
-            <thead><tr>
+            <thead>
+              <!-- Only modules: one wide input module, then a tall skinny module per output (WBS · screw · name, screw at the foot) -->
+              <tr class="wr-mod-top" aria-hidden="true">
+                <th class="wr-grid-in"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>INPUTS</span></div></th>
+                ${OUTPUTS.map((_, i) => `<th class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
+              </tr>
+              <tr>
               <th class="wr-grid-corner" aria-label="Inputs down, outputs across"></th>
               ${OUTPUTS.map((o, i) => this.renderOutputCell(o, i)).join('')}
             </tr></thead>
             <tbody>${INPUTS.map((c, r) => this.renderInputRow(c, r)).join('')}</tbody>
+            <tfoot><tr class="wr-mod-foot" aria-hidden="true">
+              <td><i class="dv-screw"></i></td>
+              ${OUTPUTS.map((_, i) => `<td class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></td>`).join('')}
+            </tr></tfoot>
           </table>
           </div>
         </div>
