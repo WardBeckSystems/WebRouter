@@ -51,7 +51,12 @@ export const RECEIVERS: Record<number, { slot: 'network' | 'moip'; flow: string;
 };
 
 /** A receiver's AMS-81 fold-down, as GET /api/ams81 reports it. */
-interface Ams81 { select: string; presets: Record<string, { L: (number | null)[]; R: (number | null)[] }>; flow_id: string }
+interface AmsMix { L: (number | null)[]; R: (number | null)[] }
+/** live: the selected preset as it plays (the faders move it; holding the preset key stores it) */
+interface Ams81 { select: string; presets: Record<string, AmsMix>; live?: AmsMix; flow_id: string }
+/** What the mixer shows for selection `sel`: a preset's live mix, a pair's own mix. */
+const amsMix = (a: Ams81 | undefined, sel: string): AmsMix | undefined =>
+  a ? (AMS_PRESETS.includes(sel) && a.live && amsSel(a.select) === sel ? a.live : a.presets[sel]) : undefined;
 const AMS_PAIRS = ['1/2', '3/4', '5/6', '7/8'];
 const AMS_PRESETS = ['A', 'B', 'C', 'D'];
 const amsSel = (v: string) => (v === 'Lo/Ro' ? 'LoRo' : v);
@@ -418,7 +423,7 @@ export class WebRouter {
       // mixer below both. data-ams on the card: both key rows are one AMS-81.
       return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
         <div class="wr-rx-top"><div class="wr-rx-left">
-        <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
+        <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"${v === 'LoRo' ? '' : ` title="Preset ${v}: tap to recall, hold to store the faders, CH ONs and pans"`}><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
         <div class="wr-rx-body">
           <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
           <select class="wr-rx-pick" data-rx-pick="${idx}" aria-label="${c.name} flow"><option value="">Choose a stream…</option></select>
@@ -481,11 +486,32 @@ export class WebRouter {
       this.setReceiver(idx, ref);
     });
     el.addEventListener('input', (e) => (e.target as HTMLInputElement).setCustomValidity?.(''));
+    // AMS-81 presets A-D: a tap recalls the preset (its stored faders, CH ONs and pans); holding the
+    // key stores what is playing now into it (the key flashes when it has taken it).
+    const HOLD_MS = 700;
+    let holdT = 0, held: HTMLElement | null = null;
+    el.addEventListener('pointerdown', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.wr-ams-preset[data-ams-sel]');
+      const row = b?.closest<HTMLElement>('[data-ams]');
+      if (!b || !row || b.disabled) return;
+      window.clearTimeout(holdT);
+      held = null;
+      holdT = window.setTimeout(() => {
+        held = b;
+        const idx = +row.dataset.ams!;
+        b.classList.add('wr-ams-stored');
+        window.setTimeout(() => b.classList.remove('wr-ams-stored'), 900);
+        this.postAms({ slot: RECEIVERS[idx].slot, store: b.dataset.amsSel });
+      }, HOLD_MS);
+    });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(ev, () => window.clearTimeout(holdT));
+    el.addEventListener('contextmenu', (e) => { if ((e.target as HTMLElement).closest('.wr-ams-preset')) e.preventDefault(); });
     // AMS-81: a pair, a preset or Lo/Ro; a pair or preset opens its mixer (a fader and pan a channel)
     el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-ams-sel]');
       const row = b?.closest<HTMLElement>('[data-ams]');
       if (!b || !row || b.disabled) return;
+      if (held === b) { held = null; return; } // the hold stored it; the release is not a recall
       const idx = +row.dataset.ams!;
       const a = this.ams81[RECEIVERS[idx].slot];
       if (a) a.select = b.dataset.amsSel!;
@@ -500,7 +526,7 @@ export class WebRouter {
       const idx = +grid.dataset.amsGrid!, ch = +strip.dataset.mixCh!;
       const a = this.ams81[RECEIVERS[idx].slot];
       const preset = amsSel(a?.select ?? '');
-      const mix = a?.presets[preset];
+      const mix = amsMix(a, preset);
       if (!mix) return;
       const lvl = +strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!.value;
       const pan = +strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!.value;
@@ -540,7 +566,7 @@ export class WebRouter {
       const idx = +grid.dataset.amsGrid!, ch = +strip.dataset.mixCh!;
       const a = this.ams81[RECEIVERS[idx].slot];
       const preset = amsSel(a?.select ?? '');
-      const mix = a?.presets[preset];
+      const mix = amsMix(a, preset);
       if (!mix) return;
       const memKey = `${RECEIVERS[idx].slot}|${preset}|${ch}`;
       const fader = strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!;
@@ -1195,7 +1221,7 @@ export class WebRouter {
         b.setAttribute('aria-pressed', String(v === sel));
       });
       // A pair shows its two channels, a preset all eight; Lo/Ro is a fixed fold (no mixer)
-      const mix = a?.presets[sel];
+      const mix = amsMix(a, sel);
       grid.hidden = !mix;
       if (!mix || grid.contains(document.activeElement)) continue;
       const pair = AMS_PAIRS.indexOf(sel);

@@ -1811,3 +1811,6 @@ body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
   padding: 30px 16px;
   border-radius: 2px;
 }
+/* A held preset key has stored the mix: it flashes white once */
+.wr-ams-btn.wr-ams-stored { animation: wrAmsStored 0.9s ease-out; }
+@keyframes wrAmsStored { 0%, 30% { box-shadow: 0 0 0 2px #fff, 0 0 14px 4px rgba(255, 255, 255, 0.8); } 100% { box-shadow: none; } }
