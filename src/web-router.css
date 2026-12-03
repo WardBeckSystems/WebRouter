@@ -1845,19 +1845,16 @@ body.theme-wbs-ca .wr-rx-pair .wr-rx-card {
 
 /* ───── Routing tab: only modules (user, 2026-11-30) ─────
    One wide input module, then one tall skinny module per output, its crosspoint keys stacked down it.
-   The table stays underneath so every key lines up with its input; the modules stand side by side, no gaps. Module support extrusions (B 9906) across the top and bottom stay put; the modules scroll between. */
+   The table stays underneath so every key lines up with its input; the modules stand side by side, no gaps.
+   The Rack (user, 2026-12-03): the modules use its whole height, flush to the POD-22 and the footer; no rails, no gap. */
 #routingStage, #hardwareStage { overflow: hidden !important; padding: 0 !important; }
 #routerStage { height: 100%; }
 #hardwareStage > .wr-rack { height: 100%; }
 #routerStage > .wr-rack, #hardwareStage > .wr-rack {
-  height: 100%; display: flex; flex-direction: column; padding: 18px 0; margin: 0;
+  height: 100%; display: flex; flex-direction: column; padding: 0; margin: 0;
   border: 0; border-radius: 0; box-shadow: none; position: relative;
-  background:
-    linear-gradient(180deg, #e5e3d8 0%, #c6c3b3 40%, #8c897b 100%) left top / 100% 18px no-repeat,
-    linear-gradient(0deg, #e5e3d8 0%, #c6c3b3 40%, #8c897b 100%) left bottom / 100% 18px no-repeat,
-    #15171a;
+  background: #15171a;
 }
-#routerStage > .wr-rack::after, #hardwareStage > .wr-rack::after { content: ''; position: absolute; inset: 18px 0; pointer-events: none; border-top: 1px solid #5c5a50; border-bottom: 1px solid #5c5a50; }
 #routerStage .wr-grid-card, #hardwareStage .wr-grid-card { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 8px 10px; border: 0; background: none; box-shadow: none; overscroll-behavior: contain; }
 #routerStage .wr-grid, #hardwareStage .wr-grid { border-collapse: separate; border-spacing: 0; width: auto; min-width: 0; }
 #routerStage .wr-grid col, #routerStage .wr-grid .wr-grid-corner, #routerStage .wr-grid .wr-grid-in, #hardwareStage .wr-grid col, #hardwareStage .wr-grid .wr-grid-corner, #hardwareStage .wr-grid .wr-grid-in { width: 250px; }
