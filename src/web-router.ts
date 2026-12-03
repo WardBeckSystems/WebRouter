@@ -28,8 +28,7 @@ import {
 } from './types';
 import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair, vuDbToAngle, artTemplate, type MeterArt } from './vu-meter';
 import { HwOutputs } from './hw-outputs';
-import { M475aBank } from './m475a-bank';
-import type { RouterLink } from './headphones-module';
+import type { RouterLink } from './types';
 
 export const INPUTS: RouterChannel[] = [
   { tag: 'CH 1', name: 'Soundcard In', sub: 'Mic / Line In', pill: 'mic' },
@@ -413,15 +412,19 @@ export class WebRouter {
     this.wireObserver = new ResizeObserver(() => this.queueWires());
     const tbl = this.container.querySelector('.wr-grid');
     if (tbl) this.wireObserver.observe(tbl);
-    // The hardware grid and the headphones live at the end of the routing bay now
+    // The hardware grid lives at the end of the routing bay (hidden: the M475As are in the Monitoring rack)
     this.hwEl = this.container.querySelector<HTMLElement>('.wr-hw-mod');
     this.hw = null;
     this.mountHw();
-    // An M475A for the Cue/HP headphones and one for every hardware output, just before HW OUT
-    const bay = this.container.querySelector<HTMLElement>('.wr-grid-card');
-    if (bay) new M475aBank(bay, bay.querySelector<HTMLElement>('.wr-hw-mod'), this.daemonUrl,
-      { speakers: this.outLink(OUT_SPEAKERS), cue: this.outLink(OUT_CUE) }).mount();
     return this;
+  }
+
+  /**
+   * The Speakers' and the Cue/HP's side of their M475As (the Monitoring rack, Monitor.WBSps.ca): their
+   * grid columns are hidden, the M475A's INPUT keys choose the input.
+   */
+  monitorLinks(): { speakers: RouterLink; cue: RouterLink } {
+    return { speakers: this.outLink(OUT_SPEAKERS), cue: this.outLink(OUT_CUE) };
   }
 
   /** The hardware grid (TAP outputs → sound cards) in its own tab. */
@@ -920,7 +923,7 @@ export class WebRouter {
             </tr></tfoot>
           </table>
           </div>
-          <!-- The M475As (Cue/HP, then one per hardware output: M475aBank), then the hardware outputs -->
+          <!-- The hardware outputs (hidden: every output has its M475A in the Monitoring rack) -->
           <section class="wbs-mod wr-hw-mod" aria-label="Hardware outputs">
             <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>HW OUT</span></div>
             <div class="wr-hw-card"></div>

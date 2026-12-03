@@ -1067,23 +1067,7 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 /* The headphones (M475A) and the hardware outputs: modules at the end of the routing bay */
 #routerStage .wr-grid-card { display: flex; align-items: stretch; }
 #routerStage .wr-grid-card > .wr-wire-wrap { flex: none; }
-#routerStage .wr-hp-mod { --wbs-mod-w: 170px; --wbs-mod-max: 200px; flex: none; width: 180px; }
 #routerStage .wr-hw-mod { flex: 0 1 auto; max-width: none; min-width: 0; }
-/* The level wheel (endless, ten turns end to end), its LED ring lit up to the level */
-.wr-hp-mod .wr-hp-wheel { flex: none; align-self: center; width: min(120px, 90%); aspect-ratio: 1; cursor: grab; touch-action: none; border-radius: 50%; outline-offset: 2px; }
-.wr-hp-mod .wr-hp-wheel.is-turning { cursor: grabbing; }
-.wr-hp-mod .wr-hp-wheel:focus-visible { outline: 2px solid #38bdf8; }
-.wr-hp-wheel-art { display: block; width: 100%; height: 100%; }
-.wr-hp-leds circle { fill: #2a2e33; stroke: #0b0c0d; stroke-width: 0.4; }
-.wr-hp-leds circle.lit { fill: #4ade80; filter: drop-shadow(0 0 1.5px #22c55e); }
-.wr-hp-mod .wr-hp-phone { cursor: default; }
-.wr-hp-mod .wr-hp-ramp::after { animation: wr-hp-ramp 0.6s ease-in-out infinite alternate; }
-@keyframes wr-hp-ramp { from { opacity: 0.4; } to { opacity: 1; } }
-.wr-hp-mod .wr-hp-none { font: 700 0.58rem 'Helvetica Neue', Helvetica, Arial, sans-serif; opacity: 0.6; }
-.wr-hp-mod .wr-hp-list:has(> .wr-hp-none)::before { display: none; } /* no phones: no strip, just the words */
-.wr-hp-mod .wr-hp-none { align-self: center; }
-.wr-hp-mod.wr-hp-off > :not(.wbs-mod-top) { opacity: 0.35; pointer-events: none; }
-.wr-hp-mod .wr-hp-mute.active { background: radial-gradient(circle at 45% 35%, #fecaca, #ef4444 60%, #991b1b); color: #fff; box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
 /* the hardware grid inside its module: no module tops of its own */
 .wr-hw-mod .wr-hw-card { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0; border: 0; background: none; }
 .wr-hw-mod :is(.wr-mod-top, .wr-mod-foot) { display: none; }
@@ -1106,8 +1090,6 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 #routerStage .wr-grid .wr-in-strip .wr-art-meter .wr-theme-meter-svg {
   height: clamp(26px, calc(var(--wr-row) - 3px), 96px) !important; width: auto !important; max-width: 112px; /* the name keeps its half */
 }
-/* M475As: narrow (contract 150 – 240 px), one per output, side by side */
-#routerStage .wr-hp-mod { width: 150px; --wbs-mod-w: 150px; }
 /* Width: the crosspoint module narrower, so every M475A and the whole HW OUT fit beside it (no scroll bar);
    HW OUT takes what is left, its columns sharing it */
 #routerStage .wr-wire-wrap .wr-grid :is(col, .wr-grid-corner, .wr-grid-in) { width: 210px; }
@@ -1116,13 +1098,6 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 #routerStage .wr-hw-mod .wr-grid.wr-hw-grid { width: 100%; table-layout: fixed; }
 #routerStage .wr-hw-grid :is(.wr-grid-corner, .wr-grid-in) { width: 42%; }
 #routerStage .wr-hw-grid .wr-grid-out-head { width: auto; }
-/* Speakers and Cue/HP M475As carry the router's nine inputs: keys a touch closer, and the wheel gives way
-   (from the bay's height) before the module would spill past its foot */
-#routerStage .wr-hp-mod .wr-hp-wheel { width: clamp(64px, calc(100cqh - 420px), 120px); } /* the wheel gives way before the row pitch does */
-/* Sticky south (user, 2026-12-01): INPUT at the top; the wheel, MUTE / MONO and CEILING at the foot of every
-   M475A, so they line up across the modules whatever the INPUT list's length. The groups keep the kit's one
-   row pitch (css/components/wbs-modules.css); the space between is what is left over. */
-.wr-hp-mod > .wr-hp-wheel { margin-top: auto; }
 
 /* AMS-81 as four modules, one per AES pair (user, 2026-12-01 "this is one module"): each its two
    strips, the pair's meters on top of the faders (the module's meter at the top), the pair key at
@@ -1173,7 +1148,6 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 #routerStage .wr-grid .wr-in-strip { grid-template-columns: minmax(0, 1fr) 50% !important; }
 #routerStage .wr-grid .wr-in-strip .wr-art-meter, #routerStage .wr-grid .wr-in-strip .wr-art-meter svg { width: 100% !important; height: auto !important; }
 /* sizes that followed the bay's height now follow the module's own drawn height (574.2 px, zoomed) */
-#routerStage .wr-hp-mod .wr-hp-wheel { width: 120px; }
 .routing-unit .wr-rx-pair.wbs-bay .wr-ams-grid { --ams-pg-h: 256px; }
 /* one module width: the CH module's preset keys share it */
 .routing-unit .wr-ams-btns.wr-ams-top { min-width: 0; width: 100%; gap: 2px; }

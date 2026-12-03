@@ -139,3 +139,21 @@ export interface RouterChannel {
   sub: string;
   pill: string;
 }
+
+/**
+ * The router's side of an M475A (the Speakers and Cue/HP: their grid columns are gone, their M475As
+ * choose the input): the router's inputs as INPUT keys, one at a time. `level` / `muted` given: the
+ * wheel and MUTE are the router's too (the Speakers' monitor level), not the TAP's.
+ */
+export interface RouterLink {
+  inputs(): { row: number; label: string; ok: boolean }[];
+  /** the input on it (-1: none) */
+  selected(): number;
+  /** put `row` on it (-1: off) */
+  select(row: number): void;
+  level?(): number;
+  setLevel?(v: number): void;
+  muted?(): boolean;
+  setMute?(m: boolean): void;
+  onChange(cb: () => void): () => void;
+}
