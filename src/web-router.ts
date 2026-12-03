@@ -993,6 +993,12 @@ export class WebRouter {
       p = host.querySelector(`#wrRefNeedleP${n}`);
     };
     return () => {
+      // The Ref Tones tab can be opened before the routing tab ever was: fetch the console's meter art
+      // here too, so these meters are never the plain drawing (user, 2026-12-03: "these meters should be styled")
+      if (!this.art && this.meterArt && this.artTries++ % 30 === 0) {
+        const art = this.meterArt();
+        if (art) { this.art = art; if (this.built) this.mount(); }
+      }
       if (built !== this.art || !host.firstElementChild) build();
       const db: [number, number] = this.pod33Engaged ? this.pod33Db(n) : [-60, -60];
       this.setMeter(l ?? undefined, r ?? undefined, clampDb(db[0]), clampDb(db[1]), p, this.rowPhase(IN_POD33 + n, db, null));
@@ -1569,6 +1575,12 @@ export class WebRouter {
   }
 
   /** Play POD-33 output n (0-3): its own frequency, level and channel, the unit's reference. */
+  /** Play POD-33 output n (0-3): it becomes the output the POD-33 sends, and the POD-33 runs. */
+  playPod33Output(n: number): void {
+    this.usePod33Output(n);
+    this.setPod33(true);
+  }
+
   private usePod33Output(n: number): void {
     this.pod33Out = Math.max(0, Math.min(POD33_OUTS - 1, n));
     Object.assign(this.pod33Config, this.pod33Outputs[this.pod33Out]);

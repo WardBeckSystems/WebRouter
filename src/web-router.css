@@ -2048,3 +2048,9 @@ body.theme-wbs-ca .wr-hp-leds circle:not(.lit) { fill: #b9b5a6; stroke: #8c897b;
 .routing-unit .wr-rx-pair.wbs-bay .wr-ams-grid { --ams-pg-h: 540px; }
 .wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.4542); }
 .wr-rx-pair .wr-ams-mod .wr-mix-fm { overflow: visible; }
+/* (user, 2026-12-03) the slot and the cap sit further right so the cap clears the scale: the fader is
+   64 px wide (k = (540/750) / (64/159) = 1.789), the meter right beside it */
+.wr-rx-pair .wr-ams-mod .wr-pg { width: 64px !important; }
+.wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.559); }
+.wr-rx-pair .wr-ams-mod .wr-mix-fm { gap: 0; }
+.wr-rx-pair .wr-ams-mod .wr-ams-strips { justify-content: space-between; padding: 0 2px; }
