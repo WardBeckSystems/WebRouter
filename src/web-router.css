@@ -1158,6 +1158,10 @@ body.theme-wbs-ca .wr-strip-sub {
   color: #6c7077;
 }
 
+/* on the rack's grey (the router's input module): light lettering */
+body.theme-wbs-ca .wr-grid .wr-strip-name { color: #e6eaee; }
+body.theme-wbs-ca .wr-grid .wr-strip-sub { color: #9aa3ad; }
+
 body.theme-wbs-ca .wr-strip-digits {
   color: #454c59;
 }
@@ -1878,8 +1882,8 @@ body.theme-wbs-ca #routerStage .wr-grid > * > tr > *, body.theme-wbs-ca #hardwar
   background:
     var(--m498-trim) left top / 4px 100% no-repeat,
     var(--m498-trim) right top / 4px 100% no-repeat,
-    linear-gradient(180deg, #e3e0d4 0%, #d6d3c6 100%) !important;
-  color: #2a2b2a; border-bottom-color: rgba(0, 0, 0, 0.06);
+    var(--rack-grey, linear-gradient(180deg, #e3e0d4 0%, #d6d3c6 100%)) !important;
+  color: #e6eaee; border-bottom-color: rgba(255, 255, 255, 0.05); /* the rack's grey (user, 2026-12-03) */
 }
 
 /* ───── Receivers on the WBS module contract (docs/MODULE-CONTRACT.md in XTM) ─────
