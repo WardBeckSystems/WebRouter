@@ -2042,3 +2042,9 @@ body.theme-wbs-ca .wr-hp-leds circle:not(.lit) { fill: #b9b5a6; stroke: #8c897b;
 .wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.6132); transform-box: fill-box; transform-origin: center; }
 .wr-rx-pair .wr-ams-mod .wr-mix-meter svg { padding: 1px; }
 .routing-unit .wr-rx-pair .wr-ams-mod .wr-pg-plate { height: 100% !important; width: 100% !important; }
+/* (user, 2026-12-03: "the fader and meter can be taller") the slot and its end rings span the whole
+   400 px: the plate is drawn 540 px and its empty ends overlap the pan and CH ON rows (k = 2.2015) */
+.wr-rx-pair .wr-ams-mod .wr-pg { height: 540px !important; margin: -70px 0; }
+.routing-unit .wr-rx-pair.wbs-bay .wr-ams-grid { --ams-pg-h: 540px; }
+.wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.4542); }
+.wr-rx-pair .wr-ams-mod .wr-mix-fm { overflow: visible; }
