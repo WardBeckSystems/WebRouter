@@ -1743,7 +1743,7 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 
 /* AMS-81 mixer: a strip per channel, vertical fader (its meter right beside it) over a pan, the channel number
    at the foot; strips touch, no gaps */
-.wr-mix { display: flex; gap: 0; align-items: stretch; padding: 4px 0; }
+.wr-mix { display: flex; gap: 0; align-items: stretch; padding: 0; /* The Rack: modules the full height */ }
 .wr-mix-fm { display: flex; align-items: stretch; gap: 0; }
 .wr-mix-ch { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 48px; font: 600 0.66rem ui-monospace, monospace; }
 .wr-mix-ch.wr-mix-none { opacity: 0.35; }
@@ -2003,3 +2003,27 @@ body.theme-wbs-ca .wr-hp-leds circle:not(.lit) { fill: #b9b5a6; stroke: #8c897b;
 #routerStage .wr-out-foot .dv-screw { margin: 0 auto; }
 #routerStage .wr-hw-mod { display: none !important; }
 #routerStage .wr-grid > * > tr > * { color: var(--wbs-ink, #e6eaee); }
+
+/* The Rack's module ratio (user, 2026-12-03): the input module and every output column are 3U panels,
+   1.6 wide by 5.25 tall, drawn at 175 × 574.2 px and zoomed with the rest of The Rack (--rack-z, set by the
+   XTM). The M475As are .wbs-mod and cascade after the table into the next row when The Rack has room. */
+#routerStage .wr-grid > * > tr > *,
+#routerStage .wr-grid col,
+#routerStage .wr-grid :is(.wr-grid-corner, .wr-grid-in, .wr-grid-out-head) {
+  width: 175px !important; min-width: 175px !important; max-width: 175px !important;
+}
+#routerStage .wr-grid { table-layout: fixed; }
+#routerStage .wr-grid-card { container-type: normal; flex-wrap: wrap; align-content: flex-start; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+#routerStage .wr-grid-card::-webkit-scrollbar { display: none; }
+#routerStage .wr-grid-card > .wr-wire-wrap { zoom: var(--rack-z, 1); height: 574.2px; }
+#routerStage .wr-wire-wrap > .wr-grid { height: 574.2px; }
+#routerStage .wr-grid { --wr-row: calc((574.2px - var(--wr-head)) / var(--wr-n)); }
+/* the input module's meters take half its width (a ratio too), its names the other half */
+#routerStage .wr-grid .wr-in-strip { grid-template-columns: minmax(0, 1fr) 50% !important; }
+#routerStage .wr-grid .wr-in-strip .wr-art-meter, #routerStage .wr-grid .wr-in-strip .wr-art-meter svg { width: 100% !important; height: auto !important; }
+/* sizes that followed the bay's height now follow the module's own drawn height (574.2 px, zoomed) */
+#routerStage .wr-hp-mod .wr-hp-wheel { width: 120px; }
+.routing-unit .wr-rx-pair.wbs-bay .wr-ams-grid { --ams-pg-h: 256px; }
+/* one module width: the CH module's preset keys share it */
+.routing-unit .wr-ams-btns.wr-ams-top { min-width: 0; width: 100%; gap: 2px; }
+.routing-unit .wr-ams-btns.wr-ams-top > * { flex: 1 1 0; min-width: 0; width: auto !important; padding-left: 0; padding-right: 0; }

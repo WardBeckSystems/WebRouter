@@ -1694,7 +1694,9 @@ export class WebRouter {
     if (!box.width) return; // hidden: drawn again when shown
     svg.setAttribute('width', String(wrap.scrollWidth));
     svg.setAttribute('height', String(wrap.scrollHeight));
-    const rel = (r: DOMRect) => ({ l: r.left - box.left, r: r.right - box.left, t: r.top - box.top, b: r.bottom - box.top });
+    // The Rack zooms its modules (CSS zoom): the screen boxes are zoomed, the SVG's own units are not
+    const z = (wrap as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
+    const rel = (r: DOMRect) => ({ l: (r.left - box.left) / z, r: (r.right - box.left) / z, t: (r.top - box.top) / z, b: (r.bottom - box.top) / z });
     const btns = new Map<string, ReturnType<typeof rel>>();
     this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => btns.set(`${b.dataset.row},${b.dataset.col}`, rel(b.getBoundingClientRect())));
     const GAP = 3;
