@@ -99,7 +99,7 @@ const PG_PLATE = (() => {
     const y = pgY(db) + 10;
     return `<text x="34" y="${y}">${t}</text>`; // one scale, not the same twice (user: "less repeating")
   }).join('');
-  return `<svg class="wr-pg-plate" viewBox="0 0 159 750" aria-hidden="true">`
+  return `<svg class="wr-pg-plate" viewBox="0 0 159 750" preserveAspectRatio="none" aria-hidden="true">`
     // no escutcheon plate or its screws (user, 2026-12-03): the fader sits straight on the module face
     + `<circle cx="79.5" cy="${PG_TOP - 22}" r="6" fill="none" stroke="#9a9a9a" stroke-width="2.5"/><circle cx="79.5" cy="${PG_BOT + 22}" r="6" fill="none" stroke="#9a9a9a" stroke-width="2.5"/>`
     + `<rect x="74" y="${PG_TOP}" width="11" height="${PG_BOT - PG_TOP}" rx="5.5" fill="#000"/>`
@@ -468,8 +468,8 @@ export class WebRouter {
         <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
           <section class="wbs-mod wr-ams-mod" aria-label="${c.name} AMS-81 ${v}">
             <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${v}</span></div>
-            ${meters ? `<div class="wr-ams-meters" aria-hidden="true">${[2 * p, 2 * p + 1].map((ch) => `<div class="wr-mix-meter" data-meter-ch="${ch}"></div>`).join('')}</div>` : ''}
-            <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, false)).join('')}</div>
+            <!-- pan on top, the fader with its channel's VU bar beside it, CH ON at the foot (user, 2026-12-03) -->
+            <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, !!meters)).join('')}</div>
           </section>`).join('')}</div>
         </div>
       </section>`;

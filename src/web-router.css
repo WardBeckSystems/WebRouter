@@ -2026,3 +2026,19 @@ body.theme-wbs-ca .wr-hp-leds circle:not(.lit) { fill: #b9b5a6; stroke: #8c897b;
 /* one module width: the CH module's preset keys share it */
 .routing-unit .wr-ams-btns.wr-ams-top { min-width: 0; width: 100%; gap: 2px; }
 .routing-unit .wr-ams-btns.wr-ams-top > * { flex: 1 1 0; min-width: 0; width: auto !important; padding-left: 0; padding-right: 0; }
+/* AMS-81 pair module (user, 2026-12-03): pan above, the fader with its VU bar beside it filling the
+   module's height, CH ON and the channel number held at the foot. */
+.wr-rx-pair .wr-ams-mod .wr-ams-strips { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; justify-content: space-around; }
+.wr-rx-pair .wr-ams-mod .wr-mix-ch { display: flex !important; flex-direction: column; align-items: center; height: 100%; min-height: 0; gap: 4px; }
+.wr-rx-pair .wr-ams-mod .wr-pan { order: -1; margin-top: 6px; }
+.wr-rx-pair .wr-ams-mod .wr-mix-db { order: 0; }
+.wr-rx-pair .wr-ams-mod .wr-mix-fm { order: 1; display: flex; align-items: center; gap: 2px; }
+.wr-rx-pair .wr-ams-mod .wr-chon { order: 2; margin-top: auto; }
+.wr-rx-pair .wr-ams-mod .wr-mix-n { order: 3; }
+/* the fader runs the module's free height: its plate is 52 px wide and 400 px tall (taller than the P&G
+   drawing's ratio), so its lettering and rings are drawn back to their own proportions (1 / 1.6308) */
+.routing-unit .wr-rx-pair.wbs-bay .wr-ams-grid { --ams-pg-h: 400px; }
+.wr-rx-pair .wr-ams-mod .wr-pg { width: 52px !important; height: 400px !important; }
+.wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.6132); transform-box: fill-box; transform-origin: center; }
+.wr-rx-pair .wr-ams-mod .wr-mix-meter svg { padding: 1px; }
+.routing-unit .wr-rx-pair .wr-ams-mod .wr-pg-plate { height: 100% !important; width: 100% !important; }
