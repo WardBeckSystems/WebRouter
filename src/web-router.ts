@@ -196,6 +196,13 @@ const OUT_CUE = 5;
 /** The grid's columns: the Speakers (HW 1) and Cue/HP (HW 2) are chosen on their M475As now (user,
  *  2026-12-01: "it should go via the knobs in the M475A"); their matrix columns stay underneath. */
 const GRID_COLS = OUTPUTS.map((_, i) => i).filter((i) => i !== OUT_SPEAKERS && i !== OUT_CUE);
+/**
+ * Two outputs to a module (user, 2026-12-03): the first's VU at the top, the second's at the bottom, their
+ * crosspoints side by side; a wire runs up to the first and down to the second. Half as many modules.
+ */
+const GRID_PAIRS: [number, number][] = GRID_COLS.reduce<[number, number][]>((a, c, i) => (i % 2 ? a : [...a, [c, GRID_COLS[i + 1] ?? -1]]), []);
+/** Which half of its module an output's column is: 'a' (top meter, left keys) or 'b' (bottom meter, right keys). */
+const PAIR_SIDE = (col: number): 'a' | 'b' => (GRID_COLS.indexOf(col) % 2 ? 'b' : 'a');
 const OUT_REPEATER = 6;
 const OUT_POD33 = 7;
 const OUT_POD33_LOW = 8; // 400 / 100 Hz, switchable
@@ -890,20 +897,26 @@ export class WebRouter {
           <div class="wr-wire-wrap">
           <svg class="wr-wires" aria-hidden="true"></svg>
           <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix: inputs down, outputs across">
+            <colgroup><col class="wr-col-in">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>
             <thead>
-              <!-- Only modules: one wide input module, then a tall skinny module per output (WBS · screw · name, screw at the foot) -->
+              <!-- Only modules: one wide input module, then a module per two outputs (WBS · screw, screw at the foot) -->
               <tr class="wr-mod-top" aria-hidden="true">
                 <th class="wr-grid-in"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>INPUTS</span></div></th>
-                ${GRID_COLS.map((i) => `<th class="${i >= OUT_CUE ? 'wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
+                ${GRID_PAIRS.map(([a]) => `<th colspan="2" class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
               </tr>
               <tr>
               <th class="wr-grid-corner" aria-label="Inputs down, outputs across"></th>
-              ${GRID_COLS.map((i) => this.renderOutputCell(OUTPUTS[i], i)).join('')}
+              ${GRID_PAIRS.map(([a]) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
             </tr></thead>
             <tbody>${INPUTS.map((c, r) => this.renderInputRow(c, r)).join('')}</tbody>
-            <tfoot><tr class="wr-mod-foot" aria-hidden="true">
+            <tfoot>
+              <tr class="wr-pair-foot">
+                <td class="wr-grid-in"></td>
+                ${GRID_PAIRS.map(([, b]) => (b < 0 ? `<td colspan="2" class="wr-pair"></td>` : this.renderOutputCell(OUTPUTS[b], b, 'td'))).join('')}
+              </tr>
+              <tr class="wr-mod-foot" aria-hidden="true">
               <td><i class="dv-screw"></i></td>
-              ${GRID_COLS.map((i) => `<td class="wr-out-foot${i >= OUT_CUE ? ' wr-tap-only' : ''}">${this.outName(i)}<i class="dv-screw"></i></td>`).join('')}
+              ${GRID_PAIRS.map(([a, b]) => `<td colspan="2" class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="wr-pair-names">${this.outName(a)}${b < 0 ? '' : this.outName(b)}</div><i class="dv-screw"></i></td>`).join('')}
             </tr></tfoot>
           </table>
           </div>
@@ -920,7 +933,7 @@ export class WebRouter {
   /** Row header = the input strip: tag · name · level, VU pair, ENGAGE. The crosspoints follow. */
   private renderInputRow(c: RouterChannel, idx: number): string {
     const cells = GRID_COLS.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
-      <td class="wr-td-crosspoint${col >= OUT_CUE ? ' wr-tap-only' : ''}">
+      <td class="wr-td-crosspoint wr-p${PAIR_SIDE(col)}${col >= OUT_CUE ? ' wr-tap-only' : ''}">
         <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" title="${c.name} → ${o.name}" aria-label="${c.name} to ${o.name}">
           <span class="wr-matrix-led"></span>
         </button>
@@ -950,19 +963,20 @@ export class WebRouter {
         : `<span class="wr-strip-name">${SHORT_OUT[idx]}</span>`;
   }
 
-  /** Column head: each output's tag above its VU meter, above its crosspoints. */
-  private renderOutputCell(c: RouterChannel, idx: number): string {
+  /** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
+  private renderOutputCell(c: RouterChannel, idx: number, cell: 'th' | 'td' = 'th'): string {
     const tag = c.pill === 'mxl'
       ? `<button type="button" class="wr-strip-tag wr-pill-mxl wr-btn-open-flow" data-open-flow="${idx}" title="Open the ${c.name} MXL transmitter">${c.tag}</button>`
       : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`;
     return `
-      <th class="wr-grid-out-head wr-grid-out${idx >= OUT_CUE ? ' wr-tap-only' : ''}" scope="col">
+      <${cell} colspan="2" class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
         <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
-          <!-- the meter's label above it; the output's name is at the foot of its column (user, 2026-12-01) -->
-          <div class="wr-strip-top wr-out-tagrow">${tag}</div>
+          <!-- the meter's label on its outer side; the outputs' names are at the module's foot (user, 2026-12-01) -->
+          ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}</div>` : ''}
           ${this.meterPair('wrOut', idx)}
+          ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}</div>` : ''}
         </div>
-      </th>`;
+      </${cell}>`;
   }
 
   /** Put a copy of the host's meter into every strip. */
@@ -1739,10 +1753,11 @@ export class WebRouter {
         const b = btns.get(`${r},${c}`)!;
         const x = (b.l + b.r) / 2;
         const head = this.container.querySelector(`#wrOutStrip${c}`);
-        const top = head ? rel(head.getBoundingClientRect()).b : 0;
-        // Up the column: from the crosspoint to its output
-        const colBtns = INPUTS.map((_, i) => btns.get(`${i},${c}`)!).filter((v) => v && v !== b);
-        d += run(x, top, b.t - GAP, colBtns.map((v) => [v.t, v.b]), false);
+        const hr = head ? rel(head.getBoundingClientRect()) : null;
+        const colBtns = INPUTS.map((_, i) => btns.get(`${i},${c}`)!).filter((v) => v && v !== b).map((v): [number, number] => [v.t, v.b]);
+        // Up the column to a top meter, down it to a bottom one (the second output of a module)
+        if (hr && hr.t > b.b) d += run(x, b.b + GAP, hr.t, colBtns, false);
+        else d += run(x, hr ? hr.b : 0, b.t - GAP, colBtns, false);
       }
       paths.push(`<path d="${d}" stroke="${colour}" class="wr-wire${live ? ' live' : ''}"/>`);
     });

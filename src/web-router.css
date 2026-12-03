@@ -1206,3 +1206,22 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 .wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.559); }
 .wr-rx-pair .wr-ams-mod .wr-mix-fm { gap: 0; }
 .wr-rx-pair .wr-ams-mod .wr-ams-strips { justify-content: space-between; padding: 0 2px; }
+
+/* Two outputs to a module (user, 2026-12-03: "MTR 2's VU at the bottom and its row of buttons right beside
+   row one's"): the module is one 175 px panel; its two crosspoint columns are half each, the trim on the
+   module's outer edges only (the left key column keeps the left trim, the right one the right). The second
+   output's meter sits in the row under the crosspoints, its tag below it; both names at the foot. */
+html body #routerStage .wr-grid col.wr-col-in { width: 175px !important; }
+html body #routerStage .wr-grid :is(col.wr-col-a, col.wr-col-b),
+html body #routerStage .wr-grid > tbody > tr > :is(.wr-pa, .wr-pb) {
+  width: 87.6px !important; min-width: 87.6px !important; max-width: 87.6px !important;
+}
+html body #routerStage .wr-grid > * > tr > .wr-pair { width: 175.2px !important; min-width: 175.2px !important; max-width: 175.2px !important; }
+html body #routerStage .wr-grid > * > tr > .wr-pa.wr-pa { background-size: 4px 100%, 0 0, auto !important; }
+html body #routerStage .wr-grid > * > tr > .wr-pb.wr-pb { background-size: 0 0, 4px 100%, auto !important; }
+#routerStage .wr-pair-foot .wr-out-tagrow { margin: 2px 0 0; }
+#routerStage .wr-pair-foot > td { vertical-align: top; padding: 4px 8px !important; }
+#routerStage .wr-out-foot .wr-pair-names { display: flex; justify-content: space-around; gap: 4px; }
+#routerStage .wr-out-foot .wr-pair-names > * { flex: 1 1 0; min-width: 0; }
+/* the head now holds the module top, the first meters, the second meters and the names: the rows share the rest */
+#routerStage .wr-grid-card { --wr-head: 262px; }
