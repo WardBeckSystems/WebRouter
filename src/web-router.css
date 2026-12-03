@@ -1908,9 +1908,8 @@ body.theme-wbs-ca .wr-rx-pair.wbs-bay .wr-ams-btn span { color: #2a2b2a; }
 .wr-rx-pair.wbs-bay .wr-ams-grid .wr-mix-ch { width: auto; }
 .wr-rx-pair.wbs-bay .wr-ams-grid :is(.wr-pg, .wr-mix-meter) { --pg-h: var(--ams-pg-h); }
 .wr-rx-pair.wbs-bay .wr-ams-grid .wr-pg { height: var(--pg-h); width: calc(var(--pg-h) * 159 / 750); flex: none; }
-.wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(1) { fill: #efe9d6; stroke: #8c897b; }
-.wr-rx-pair.wbs-bay .wr-pg-plate > rect:nth-of-type(2) { stroke: #d6cfb8; }
-.wr-rx-pair.wbs-bay .wr-pg-plate > g { fill: #111; }
+/* the fader's scale is engraved in the module's own ink (no plate of its own) */
+.wr-pg-plate > g { fill: var(--wbs-ink, #d6d6d6); }
 
 /* The headphones (M475A) and the hardware outputs: modules at the end of the routing bay */
 #routerStage .wr-grid-card { display: flex; align-items: stretch; }

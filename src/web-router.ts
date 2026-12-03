@@ -99,12 +99,8 @@ const PG_PLATE = (() => {
     const y = pgY(db) + 10;
     return `<text x="34" y="${y}">${t}</text>`; // one scale, not the same twice (user: "less repeating")
   }).join('');
-  const screw = (y: number) =>
-    `<circle cx="79.5" cy="${y}" r="17" fill="#050505" stroke="#3a3a3a" stroke-width="3"/><circle cx="79.5" cy="${y}" r="9" fill="#9a9a9a"/><path d="M71 ${y}h17" stroke="#3a3a3a" stroke-width="3"/>`;
   return `<svg class="wr-pg-plate" viewBox="0 0 159 750" aria-hidden="true">`
-    + `<rect x="1" y="1" width="157" height="748" rx="4" fill="#141414" stroke="#000" stroke-width="2"/>`
-    + `<rect x="3" y="3" width="153" height="744" rx="3" fill="none" stroke="#2a2a2a" stroke-width="2"/>`
-    + screw(31) + screw(719)
+    // no escutcheon plate or its screws (user, 2026-12-03): the fader sits straight on the module face
     + `<circle cx="79.5" cy="${PG_TOP - 22}" r="6" fill="none" stroke="#9a9a9a" stroke-width="2.5"/><circle cx="79.5" cy="${PG_BOT + 22}" r="6" fill="none" stroke="#9a9a9a" stroke-width="2.5"/>`
     + `<rect x="74" y="${PG_TOP}" width="11" height="${PG_BOT - PG_TOP}" rx="5.5" fill="#000"/>`
     + `<g fill="#d6d6d6" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="600" letter-spacing="1" text-anchor="middle">${text}</g>`
@@ -465,6 +461,8 @@ export class WebRouter {
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
         ${drawEye ? `<span class="wr-rx-screen"><canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas></span>` : ''}
+        <!-- the AMS-81 pair keys, one row under the eye (user, 2026-12-03), not at the foot of each pair -->
+        <div class="wr-ams-btns wr-ams-top wr-ams-pairkeys" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
         </div></div>
         <div class="wr-ams-grid wr-ams-split" data-ams-grid="${idx}">
         <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
@@ -472,7 +470,6 @@ export class WebRouter {
             <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${v}</span></div>
             ${meters ? `<div class="wr-ams-meters" aria-hidden="true">${[2 * p, 2 * p + 1].map((ch) => `<div class="wr-mix-meter" data-meter-ch="${ch}"></div>`).join('')}</div>` : ''}
             <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, false)).join('')}</div>
-            <div class="wr-ams-btns wr-ams-pairs" role="group" aria-label="${c.name} AMS-81 pair ${v}"><button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button></div>
           </section>`).join('')}</div>
         </div>
       </section>`;
