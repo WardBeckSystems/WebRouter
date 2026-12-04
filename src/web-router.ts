@@ -166,10 +166,10 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'HW 1', name: 'Monitor 1 / Speakers', sub: 'Sound card out (ALSA)', pill: 'hw' },
   { tag: 'HW 2', name: 'Studio Cue / HP', sub: 'Sound card out (control room listen)', pill: 'hw' },
   // The four Transmitters
-  { tag: 'MXL67-1', name: 'Repeater', sub: 'MXL flows wbs-flow-master-stereo (the routed mix, folded to stereo) and wbs-flow-master-51 (all six channels, 5.1) → /dev/shm/mxl', pill: 'mxl' },
-  { tag: 'MXL67-2', name: 'POD-33 1 kHz', sub: 'MXL flows POD-33-1kHz-Reference (stereo) and wbs-flow-ref-tone-51 (5.1) → /dev/shm/mxl', pill: 'mxl' },
-  { tag: 'MXL67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 400 or 100 Hz (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
-  { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'MXL67-1', name: 'Repeater', sub: 'MXL flow wbs-flow-master-stereo, 5.1 (the routed mix, L R C LFE Ls Rs) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'MXL67-2', name: 'POD-33 1 kHz', sub: 'MXL flow POD-33-1kHz-Reference, 5.1 (the line-up on all six) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'MXL67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 5.1, 400 or 100 Hz on all six (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter, 5.1 (all six) → /dev/shm/mxl', pill: 'mxl' },
   // Loop outs: the receivers' stereo fold-downs sent on again
   { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 Network, its AMS-81 fold-down) → AES67', pill: 'mxl' },
   { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (CH 9 MoIP, its AMS-81 fold-down) → AES67', pill: 'mxl' },
@@ -986,7 +986,7 @@ export class WebRouter {
           <!-- the meter's label and its output's name on its outer side, with the meter (user, 2026-12-03) -->
           ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
           ${this.meterPair('wrOut', idx)}
-          ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends${WebRouter.TWIN_FLOWS_OF[idx] ? ` (its 5.1 twin ${WebRouter.TWIN_FLOWS_OF[idx]})` : ''}, shown when it has more than two"></div>` : ''}
+          ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends${WebRouter.TWIN_FLOWS_OF[idx] ? ` (the stream as received, ${WebRouter.TWIN_FLOWS_OF[idx]})` : ''}, shown when it has more than two"></div>` : ''}
           ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
         </div>
       </${cell}>`;
@@ -1907,9 +1907,8 @@ export class WebRouter {
   };
   /** The streams as received, every channel (the rows above route their AMS-81 fold) */
   private static readonly RX_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
-  /** The outputs' N-channel twins (user, 2026-12-03: "5.1 siblings"): flow → output index, and back */
+  /** The loop outs' streams as received, every channel (they send the AMS-81 fold): flow → output index, and back */
   private static readonly TWIN_FLOWS: Record<string, number> = Object.fromEntries([
-    ['wbs-flow-master-51', 'MXL67-1'], ['wbs-flow-ref-tone-51', 'MXL67-2'], ['wbs-flow-ref-tone-low-51', 'MXL67-3'], ['wbs-flow-bit-spitter-51', 'MXL67-4'],
     // the loop outs send the AMS-81 fold; the stream itself, every channel, is the receiver's
     ['wbs-network-rx', 'MXL67-5'], ['wbs-moip-rx', 'MXL67-6'],
   ].map(([f, t]) => [f, OUTPUTS.findIndex((o) => o.tag === t)]));
