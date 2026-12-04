@@ -28,6 +28,7 @@ import {
 } from './types';
 import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair, vuDbToAngle, artTemplate, type MeterArt } from './vu-meter';
 import { HwOutputs } from './hw-outputs';
+import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import type { RouterLink } from './types';
 
 export const INPUTS: RouterChannel[] = [
@@ -372,6 +373,8 @@ export class WebRouter {
   /** The host meter element the strip copies were made from (a rebuild replaces it). */
   private artSrc: Element | null = null;
   private wireFrame = 0;
+  /** The API card's resolver is registered once, however often the router is mounted again. */
+  private apiHover = false;
 
   constructor(container: HTMLElement, opts: WebRouterOptions = {}) {
     this.container = container;
@@ -424,6 +427,7 @@ export class WebRouter {
     this.hwEl = this.container.querySelector<HTMLElement>('.wr-hw-mod');
     this.hw = null;
     this.mountHw();
+    if (!this.apiHover) { this.apiHover = true; registerApiHover((el) => this.apiOf(el)); }
     return this;
   }
 
@@ -758,12 +762,15 @@ export class WebRouter {
     const out: Record<string, string[]> = {};
     for (const [c, flow] of Object.entries(MXL_FLOW)) {
       const col = +c;
-      out[flow] = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][col] && this.canRoute(r, col)).map((r) => {
-        const what = this.sourceName(r);
-        return what && what !== INPUTS[r].name ? `${INPUTS[r].name}: ${what}` : INPUTS[r].name;
-      });
+      out[flow] = INPUTS.map((_, r) => r).filter((r) => this.matrix[r][col] && this.canRoute(r, col)).map((r) => this.routedName(r));
     }
     return out;
+  }
+
+  /** An input as a transmitter's routed_from lists it ("Browser Tab: <tab title>"). */
+  private routedName(r: number): string {
+    const what = this.sourceName(r);
+    return what && what !== INPUTS[r].name ? `${INPUTS[r].name}: ${what}` : INPUTS[r].name;
   }
   private sentRoutedFrom = '';
 
@@ -1103,6 +1110,160 @@ export class WebRouter {
     });
   }
 
+  // ───────────────────────────── the API card ─────────────────────────────
+
+  /**
+   * What a router control is on the Audio Tap, for the card a resting pointer opens (src/app/api-hover.ts):
+   * the grid, the receivers tab and the hardware outputs. Null outside the router.
+   */
+  private apiOf(el: Element): ApiTarget | null {
+    const hw = this.hw?.apiOf(el);
+    if (hw) return hw;
+    const h = el as HTMLElement;
+    if (this.rxEl?.contains(el)) return this.rxApiOf(h);
+    return this.container.contains(el) ? this.gridApiOf(h) : null;
+  }
+
+  /** The crosspoint grid and its input strips. */
+  private gridApiOf(h: HTMLElement): ApiTarget | null {
+    const module = 'M498 Web Router';
+    const does = 'Inputs down; the meter\'s INPUT 1–4 and the MXL67 transmitters across. One input per output.';
+    const local = (control: string, value: string, path: string, range?: string): ApiTarget => ({ module, does, control, value, range, method: 'LOCAL', path });
+    if (h.matches('button.wr-matrix-btn[data-row][data-col]')) {
+      const row = +h.dataset.row!, col = +h.dataset.col!;
+      const on = this.matrix[row][col], ok = this.canRoute(row, col);
+      const control = `${INPUTS[row].tag} ${INPUTS[row].name} → ${OUTPUTS[col].tag}`;
+      const value = !ok ? (this.daemonOnline ? 'not this input' : 'needs the TAP') : on ? 'made' : 'open';
+      const flow = MXL_FLOW[col];
+      if (col < METERS || !flow) {
+        return local(control, value, `the router's crosspoint grid: ${OUTPUTS[col].tag} is the meter's INPUT ${col + 1} key, in this page; not on the TAP`, 'one input per meter input; the lit one again empties it');
+      }
+      // The transmitter carries its own source; the crosspoint tells the TAP what feeds it (SDP i=, its name)
+      const after = on ? INPUTS.map((_, r) => r).filter((r) => r !== row && this.matrix[r][col] && this.canRoute(r, col)) : [row];
+      return {
+        module: `${OUTPUTS[col].tag} ${OUTPUTS[col].name}`, does: OUTPUTS[col].sub, control, value,
+        range: 'one input per transmitter; the name it announces follows: {flow_id, name}',
+        method: 'POST', path: '/api/aes67', body: { routed_from: { [flow]: after.map((r) => this.routedName(r)) } },
+        read: `/api/aes67 → transmitters[flow_id="${flow}"].name, .sdp (i=)`,
+      };
+    }
+    if (h.matches('[data-low-hz]')) {
+      return {
+        module: `${OUTPUTS[OUT_POD33_LOW].tag} ${OUTPUTS[OUT_POD33_LOW].name}`, does: OUTPUTS[OUT_POD33_LOW].sub,
+        control: 'TONE', value: `${this.pod33LowHz} Hz`, range: '400 | 100',
+        method: 'POST', path: '/api/mxl/low_tone', body: { hz: this.pod33LowHz === 400 ? 100 : 400 },
+      };
+    }
+    if (h.matches('[data-open-flow]')) {
+      const col = +h.dataset.openFlow!, flow = MXL_FLOW[col];
+      if (!flow) return null;
+      return {
+        module: `${OUTPUTS[col].tag} ${OUTPUTS[col].name}`, does: OUTPUTS[col].sub,
+        control: 'TRANSMITTER', value: this.tapTx[flow]?.name ?? flow,
+        method: 'GET', path: '/api/aes67', read: `/api/aes67 → transmitters[flow_id="${flow}"]`,
+      };
+    }
+    if (h.matches('select[data-sc-pick]')) {
+      const sel = h as HTMLSelectElement;
+      return local('CH 1 DEVICE', sel.selectedOptions[0]?.textContent || 'Default input',
+        "CH 1's sound card input, opened by this page's Web Audio (getUserMedia); not on the TAP", 'any audio input the browser offers');
+    }
+    const rxOpen = h.matches('[data-rx-open]') ? +h.dataset.rxInfo! : NaN;
+    if (isRxRow(rxOpen)) return this.rxApi(rxOpen, this.rxChoice[rxOpen] ?? '');
+    if (!h.matches('.wr-in-strip[data-in-idx]')) return null;
+    const idx = +h.dataset.inIdx!;
+    const c = INPUTS[idx];
+    const live = this.isInputLive(idx) ? 'playing' : 'off';
+    if (isPod33Row(idx)) {
+      const n = idx - IN_POD33;
+      return {
+        module: 'POD-33 Reference Tone', does: c.sub, control: `${c.tag} ${c.name}`, value: this.pod33Engaged && this.pod33Out === n ? 'playing' : 'off',
+        range: 'restart: true plays it, false stops; channel stereo | left | right | invert',
+        method: 'POST', path: '/api/test_tone', body: { ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[n] }), restart: true },
+        read: '/api/test_tone → active, freq, level_db',
+      };
+    }
+    if (idx === IN_BITBUDDY) {
+      return {
+        module: 'ABS-1 Bit Spitter', does: c.sub, control: `${c.tag} ${c.name}`, value: this.bitBuddyEngaged ? 'on' : 'off',
+        range: 'active: true plays, false stops; pattern sweep | tone | pink | white | brown | walk1s | prbs | minmax | file',
+        method: 'POST', path: '/api/bitbuddy', body: this.bitBuddyPayload(), // the strip plays it (selectInput → setBitBuddy(true))
+        read: '/api/bitbuddy → active, config',
+      };
+    }
+    if (isRxRow(idx)) return this.rxApi(idx, this.rxChoice[idx] ?? '');
+    return local(`${c.tag} ${c.name}`, live, idx === IN_TAB
+      ? "plays the shared tab in this page's Web Audio (getDisplayMedia); not on the TAP"
+      : "plays the sound card input in this page's Web Audio (getUserMedia); not on the TAP");
+  }
+
+  /** A receiver row: the stream it listens to (POST /api/receiver). */
+  private rxApi(idx: number, ref: string, control = 'STREAM'): ApiTarget {
+    const c = INPUTS[idx], slot = RECEIVERS[idx].slot, st = this.rxStatus[idx];
+    const cur = this.rxChoice[idx] ?? '';
+    return {
+      module: `${c.tag} ${c.name} receiver`, does: c.sub, control,
+      value: st?.active ? this.rxAll().find((s) => s.id === cur)?.name || cur || 'listening' : 'nothing',
+      range: 'kind aoip: an announced session, "addr:port/Nch/L24" or an SDP; kind mxl: a flow id; {slot, stop: true} stops it',
+      method: 'POST', path: '/api/receiver', body: this.rxBody(idx, ref), read: `/api/receiver → ${slot}.point.ref`,
+    };
+  }
+
+  /** The Receivers tab: the stream pickers, the hand-entered stream, the AMS-81 keys, faders, pans and CH ONs. */
+  private rxApiOf(h: HTMLElement): ApiTarget | null {
+    if (h.matches('select[data-rx-pick]')) {
+      const idx = +h.dataset.rxPick!, v = (h as HTMLSelectElement).value;
+      return this.rxApi(idx, v === '__ip' || v === '__sdp' ? this.rxChoice[idx] ?? '' : v);
+    }
+    const custom = h.dataset.rxGo ?? h.dataset.rxIp ?? h.dataset.rxCh ?? h.dataset.rxEnc ?? h.dataset.rxSdp;
+    if (custom !== undefined && h.matches('[data-rx-go],[data-rx-ip],[data-rx-ch],[data-rx-enc],[data-rx-sdp]')) {
+      const idx = +custom;
+      const box = this.rxEl!.querySelector<HTMLElement>(`[data-rx-custom="${idx}"]`);
+      const sdp = box?.querySelector<HTMLTextAreaElement>('[data-rx-sdp]');
+      const ref = sdp && !sdp.hidden
+        ? sdp.value.trim() || '<SDP>'
+        : `${box?.querySelector<HTMLInputElement>('[data-rx-ip]')?.value.trim() || '239.1.2.3:5004'}/${box?.querySelector<HTMLSelectElement>('[data-rx-ch]')?.value ?? 2}ch/${box?.querySelector<HTMLSelectElement>('[data-rx-enc]')?.value ?? 'L24'}`;
+      return this.rxApi(idx, ref, 'LISTEN');
+    }
+    const keyRow = h.closest<HTMLElement>('[data-ams]');
+    const gridEl = h.closest<HTMLElement>('[data-ams-grid]');
+    const idx = keyRow ? +keyRow.dataset.ams! : gridEl ? +gridEl.dataset.amsGrid! : NaN;
+    if (!isRxRow(idx)) return null;
+    const slot = RECEIVERS[idx].slot, a = this.ams81[slot];
+    const module = 'AMS-81 Fold-down';
+    const does = `${INPUTS[idx].tag} ${INPUTS[idx].name}: the received channels folded to stereo (MXL flow ${RECEIVERS[idx].flow})`;
+    if (h.matches('button[data-ams-sel]')) {
+      const v = h.dataset.amsSel!;
+      return {
+        module, does, control: v === 'LoRo' ? 'Lo/Ro' : AMS_PRESETS.includes(v) ? `PRESET ${v}` : `PAIR ${v}`, value: a ? (amsSel(a.select) === v ? 'selected' : 'off') : '—',
+        range: AMS_PRESETS.includes(v) ? `tap: select; hold: {slot, store: "${v}", stream} stores what plays` : '1/2 | 3/4 | 5/6 | 7/8 | A–D | LoRo',
+        method: 'POST', path: '/api/ams81', body: { slot, select: v }, read: `/api/ams81 → ${slot}.select`,
+      };
+    }
+    const kind = h.matches('input[data-mix="lvl"]') ? 'lvl' : h.matches('input[data-mix="pan"]') ? 'pan' : h.matches('button[data-mix-on]') ? 'on' : '';
+    const strip = h.closest<HTMLElement>('[data-mix-ch]');
+    if (!kind || !strip || !a) return null;
+    const ch = +strip.dataset.mixCh!;
+    const sel = amsSel(a.select);
+    const preset = a.select === 'Lo/Ro' ? 'LoRo' : a.select;
+    const lvl = +strip.querySelector<HTMLInputElement>('[data-mix="lvl"]')!.value;
+    const pan = +strip.querySelector<HTMLInputElement>('[data-mix="pan"]')!.value;
+    const on = strip.dataset.on === '1';
+    // what the hand sends: the fader and pan as they stand; CH ON the other way round
+    const [l, r] = kind === 'on'
+      ? (on ? [null, null] : panToLR(lvl <= FADER_OFF ? 0 : lvl, pan))
+      : panToLR(lvl <= FADER_OFF ? null : lvl, pan);
+    const fmt = (v: number | null) => (v === null ? 'off' : `${v > 0 ? '+' : ''}${v} dB`);
+    const value = kind === 'lvl' ? (lvl <= FADER_OFF ? 'off' : fmt(lvl)) : kind === 'pan' ? (pan === 0 ? 'centre' : `${pan < 0 ? 'L' : 'R'} ${Math.abs(pan)}`) : on ? 'on' : 'off';
+    const field = AMS_PRESETS.includes(sel) ? 'live' : `presets["${sel}"]`;
+    return {
+      module, does, control: `CH ${ch} ${kind === 'lvl' ? 'LEVEL' : kind === 'pan' ? 'PAN' : 'ON'}`, value,
+      range: `db −15 … +15 or null (off), one POST a side: L ${fmt(l)}, R ${fmt(r)}${!on && kind !== 'on' ? '; CH off: kept in the page until CH ON' : ''}`,
+      method: 'POST', path: '/api/ams81', body: { slot, preset, side: 'L', ch, db: l },
+      read: `/api/ams81 → ${slot}.${field}.L[${ch - 1}]`,
+    };
+  }
+
   // ───────────────────────────── routing ─────────────────────────────
 
   private post(path: string, body?: unknown): void {
@@ -1325,18 +1486,25 @@ export class WebRouter {
       if (this.activeInput === idx) { this.onPlayFlow?.(rx.flow); this.onFlowHint?.(rx.flow); }
       return;
     }
-    const mxl = ref.startsWith('mxl:');
-    const name = this.rxAll().find((s) => s.id === ref)?.name
-      ?? (mxl ? ref.slice(4) : ref.startsWith('v=') ? /^s=(.*)$/m.exec(ref)?.[1]?.trim() || 'custom SDP' : ref.split('/')[0]);
     this.rxStatus[idx] = { active: true, status: 'starting', ref };
     this.renderRx();
     fetch(`${this.daemonUrl}/api/receiver`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ slot: rx.slot, kind: mxl ? 'mxl' : 'aoip', ref: mxl ? ref.slice(4) : ref, label: name }),
+      body: JSON.stringify(this.rxBody(idx, ref)),
     }).catch(() => {}).finally(() => {
       if (this.activeInput === idx) { this.onPlayFlow?.(rx.flow); this.onFlowHint?.(rx.flow); }
     });
+  }
+
+  /** What POST /api/receiver takes to have receiver row `idx` listen to stream `ref` (none: stop it). */
+  private rxBody(idx: number, ref: string): Record<string, unknown> {
+    const slot = RECEIVERS[idx].slot;
+    if (!ref) return { slot, stop: true };
+    const mxl = ref.startsWith('mxl:');
+    const label = this.rxAll().find((s) => s.id === ref)?.name
+      ?? (mxl ? ref.slice(4) : ref.startsWith('v=') ? /^s=(.*)$/m.exec(ref)?.[1]?.trim() || 'custom SDP' : ref.split('/')[0]);
+    return { slot, kind: mxl ? 'mxl' : 'aoip', ref: mxl ? ref.slice(4) : ref, label };
   }
 
   /** Change a receiver's AMS-81 (the TAP saves it); the reply is every fold-down. */
@@ -1632,8 +1800,7 @@ export class WebRouter {
   }
 
   /** The output being played, as the TAP's /api/test_tone takes it. */
-  private toneBody() {
-    const c = this.pod33Config;
+  private toneBody(c: Pod33Config = this.pod33Config) {
     return { freq: c.freq, freq_r: c.freqR ?? null, level_db: c.levelDb, channel: c.channelMode, beep_hz: c.beep ?? 0, beep_left: !!c.beepLeft, pps: c.pps ?? 0 };
   }
 

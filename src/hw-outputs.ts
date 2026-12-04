@@ -7,6 +7,8 @@
  * TAP makes or breaks (POST /api/hw). Same grid look as the main matrix.
  */
 
+import type { ApiTarget } from '../../src/app/api-hover';
+
 interface HwOutput { name: string; label: string; card?: string; card_name?: string; state: string; virtual: boolean; default: boolean }
 interface HwSource { name: string; label: string; tag?: string; card?: string; card_name?: string; detail?: string; kind: 'out' | 'bus' | 'input' }
 interface HwLink { module: string; source: string; sink: string; tap: boolean }
@@ -66,6 +68,23 @@ export class HwOutputs {
   }
 
   destroy(): void { clearInterval(this.timer); clearInterval(this.meterTimer); }
+
+  /** A crosspoint as the TAP takes it (POST /api/hw), for the card a resting pointer opens (the router registers it). */
+  apiOf(el: Element): ApiTarget | null {
+    if (!this.el.contains(el)) return null;
+    const b = el as HTMLElement;
+    if (!b.matches('button[data-hw-src]')) return null;
+    const source = b.dataset.hwSrc!, sink = b.dataset.hwSink!;
+    const st = this.status;
+    const on = b.classList.contains('connected'), link = st?.links.find((l) => l.source === source && l.sink === sink);
+    const src = st?.sources.find((s) => s.name === source), out = st?.outputs.find((o) => o.name === sink);
+    const outName = out ? (out.card_name ? cardName(out, st!.outputs) : shortOut(out)) : sink;
+    return {
+      module: 'HW OUT', does: 'Every sound card output on the host, and what each listens to: a lit crosspoint is a PipeWire loopback the TAP makes',
+      control: `${src?.label ?? source} → ${outName}`, value: on ? `linked${link?.tap ? ' (TAP speaker leg)' : ''}` : 'open', range: 'on: true | false',
+      method: 'POST', path: '/api/hw', body: { source, sink, on: !on }, read: '/api/hw → links[] (source, sink)',
+    };
+  }
 
   private load(): void {
     if (this.busy) return;
