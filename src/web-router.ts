@@ -100,7 +100,6 @@ const PG_PLATE = (() => {
   }).join('');
   return `<svg class="wr-pg-plate" viewBox="0 0 159 750" preserveAspectRatio="none" aria-hidden="true">`
     // no escutcheon plate or its screws (user, 2026-12-03): the fader sits straight on the module face
-    + `<circle cx="79.5" cy="${PG_TOP - 22}" r="6" fill="none" stroke="#9a9a9a" stroke-width="2.5"/><circle cx="79.5" cy="${PG_BOT + 22}" r="6" fill="none" stroke="#9a9a9a" stroke-width="2.5"/>`
     + `<rect x="74" y="${PG_TOP}" width="11" height="${PG_BOT - PG_TOP}" rx="5.5" fill="#000"/>`
     + `<g fill="#d6d6d6" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="600" letter-spacing="1" text-anchor="middle">${text}</g>`
     + `</svg>`;
@@ -455,7 +454,7 @@ export class WebRouter {
       // beside its fader), the pairs under the CH ONs. data-ams on the card: both key rows are one AMS-81.
       return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
         <div class="wr-rx-top"><div class="wr-rx-left wbs-mod">
-        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${c.tag}</span></div>
+        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div><div class="wbs-mod-does">${c.tag}</div>
         <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"${v === 'LoRo' ? '' : ` title="Preset ${v}: tap to recall, hold to store the stream, faders, CH ONs and pans"`}><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
         <div class="wr-rx-body">
           <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
@@ -477,7 +476,7 @@ export class WebRouter {
         <div class="wr-ams-grid wr-ams-split" data-ams-grid="${idx}">
         <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
           <section class="wbs-mod wr-ams-mod" aria-label="${c.name} AMS-81 ${v}">
-            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>${v}</span></div>
+            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div><div class="wbs-mod-does">${v}</div>
             <!-- pan on top, the fader with its channel's VU bar beside it, CH ON at the foot (user, 2026-12-03) -->
             <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, !!meters)).join('')}</div>
           </section>`).join('')}</div>
@@ -904,7 +903,7 @@ export class WebRouter {
             <thead>
               <!-- Only modules: one wide input module, then a module per two outputs (WBS · screw, screw at the foot) -->
               <tr class="wr-mod-top" aria-hidden="true">
-                <th class="wr-grid-in"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>INPUTS</span></div></th>
+                <th class="wr-grid-in"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>M498</span></div></th>
                 ${GRID_PAIRS.map(([a]) => `<th colspan="2" class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
               </tr>
               <tr>
@@ -918,14 +917,14 @@ export class WebRouter {
                 ${GRID_PAIRS.map(([, b]) => (b < 0 ? `<td colspan="2" class="wr-pair"></td>` : this.renderOutputCell(OUTPUTS[b], b, 'td'))).join('')}
               </tr>
               <tr class="wr-mod-foot" aria-hidden="true">
-              <td><i class="dv-screw"></i></td>
-              ${GRID_PAIRS.map(([a, b]) => `<td colspan="2" class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="wr-pair-names">${this.outName(a)}${b < 0 ? '' : this.outName(b)}</div><i class="dv-screw"></i></td>`).join('')}
+              <td><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td>
+              ${GRID_PAIRS.map(([a]) => `<td colspan="2" class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></td>`).join('')}
             </tr></tfoot>
           </table>
           </div>
           <!-- The hardware outputs (hidden: every output has its M475A in the Monitoring rack) -->
           <section class="wbs-mod wr-hw-mod" aria-label="Hardware outputs">
-            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>HW OUT</span></div>
+            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div><div class="wbs-mod-does">HW OUT</div>
             <div class="wr-hw-card"></div>
           </section>
         </div>
@@ -956,7 +955,7 @@ export class WebRouter {
       </th>${cells}</tr>`;
   }
 
-  /** An output's name, at the foot of its column (the 400 Hz one switches 400 / 100 Hz, an MXL one opens its flow). */
+  /** An output's name, beside its meter's tag (the 400 Hz one switches 400 / 100 Hz, an MXL one opens its flow). */
   private outName(idx: number): string {
     const c = OUTPUTS[idx];
     return idx === OUT_POD33_LOW
@@ -974,10 +973,10 @@ export class WebRouter {
     return `
       <${cell} colspan="2" class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
         <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
-          <!-- the meter's label on its outer side; the outputs' names are at the module's foot (user, 2026-12-01) -->
-          ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}</div>` : ''}
+          <!-- the meter's label and its output's name on its outer side, with the meter (user, 2026-12-03) -->
+          ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
           ${this.meterPair('wrOut', idx)}
-          ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}</div>` : ''}
+          ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
         </div>
       </${cell}>`;
   }
@@ -2012,6 +2011,12 @@ export class WebRouter {
     const corr = typeof levels?.phaseCorrelation === 'number' ? levels.phaseCorrelation : null;
     const rowP = rowDb.map((db, i) => this.rowPhase(i, db, i === this.activeInput ? corr : null));
     rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1], n.inP[i], rowP[i]));
+    // A connected crosspoint's red LED glows while signal goes through it (if it glows it goes; user, 2026-12-03)
+    this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => {
+      const r = +b.dataset.row!, o = +b.dataset.col!;
+      const db = rowDb[r];
+      b.classList.toggle('wr-signal', this.matrix[r][o] && this.isInputLive(r) && !this.outMutes[o] && Math.max(db[0], db[1]) > -50);
+    });
     // An output hears the power sum of the inputs routed to it, so each meter shows its own inputs.
     const sumDb = (dbs: number[]) => {
       const p = dbs.reduce((a, d) => a + (d > -60 ? Math.pow(10, d / 10) : 0), 0);

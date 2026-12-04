@@ -957,8 +957,8 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 /* Elma knob, 24 px (half the strip it used to fill: `.meter-unit svg` sized every svg to its box, so the rule
    here is `.wr-pan .wr-elma` to win). The drawing turns; an invisible range across the strip takes the hand
    (drag left / right) and the keyboard. */
-.wr-pan { --rot: 0deg; position: relative; width: 48px; height: 26px; display: grid; place-items: center; }
-.wr-pan .wr-elma { width: 24px; height: 24px; display: block; pointer-events: none; }
+.wr-pan { --rot: 0deg; position: relative; width: 48px; height: 50px; display: grid; place-items: center; }
+.wr-pan .wr-elma { width: 48px; height: 48px; display: block; pointer-events: none; }
 .wr-elma-rot { transform: rotate(var(--rot)); transform-box: view-box; transform-origin: 0 0; }
 .wr-mix-pan { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
 .wr-pan:has(.wr-mix-pan:focus-visible) { outline: 2px solid #38bdf8; outline-offset: 1px; border-radius: 50%; }
@@ -1205,3 +1205,16 @@ html body #routerStage .wr-grid > * > tr > .wr-pb.wr-pb { background-size: 0 0, 
 #routerStage .wr-out-foot .wr-pair-names > * { flex: 1 1 0; min-width: 0; }
 /* the head now holds the module top, the first meters, the second meters and the names: the rows share the rest */
 #routerStage .wr-grid-card { --wr-head: 262px; }
+
+/* An output's name beside its meter's tag (user, 2026-12-03): the names left the module's foot. */
+#routerStage .wr-out-tagrow { align-items: center; gap: 6px; }
+#routerStage .wr-out-tagrow .wr-strip-name { font: 700 0.62rem/1.15 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e6eaee); white-space: nowrap; background: none; border: 0; padding: 0; cursor: pointer; }
+#routerStage .wr-out-tagrow span.wr-strip-name { cursor: default; }
+
+/* A connected crosspoint: a red LED in the middle of its square, lit while signal goes through it
+   (if it glows it goes; user, 2026-12-03). Beats every theme's dark LED. */
+html body .wr-matrix-btn.connected.wr-signal.wr-signal .wr-matrix-led.wr-matrix-led {
+  background: radial-gradient(circle at 40% 35%, #ffb3a8 0 18%, #ff2a12 45%, #b80d00 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 4px #ff2a12, 0 0 9px rgba(255, 42, 18, 0.7);
+}
