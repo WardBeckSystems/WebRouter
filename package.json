@@ -1,6 +1,6 @@
 {
   "name": "@wardbeck/web-router",
-  "version": "1.0.0",
+  "version": "2.2.6",
   "private": true,
   "description": "Ward-Beck Systems Web Router: browser routing console (5×7 crosspoint matrix, POD-33 and ABB-1 sources).",
   "license": "UNLICENSED",
