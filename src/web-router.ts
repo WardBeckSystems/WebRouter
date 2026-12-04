@@ -212,6 +212,12 @@ const POD33_OUTS = 4;
 const IN_BITBUDDY = IN_POD33 + POD33_OUTS;
 const IN_TAB = 1;
 const IN_SOUNDCARD = 0;
+/** Channel names by layout: 5.1, 7.1, 7.1.4 (Atmos bed); other counts by number. */
+const SPEAKERS: Record<number, string[]> = {
+  6: ['L', 'R', 'C', 'LFE', 'Ls', 'Rs'],
+  8: ['L', 'R', 'C', 'LFE', 'Ls', 'Rs', 'Lrs', 'Rrs'],
+  12: ['L', 'R', 'C', 'LFE', 'Ls', 'Rs', 'Lrs', 'Rrs', 'Ltf', 'Rtf', 'Ltr', 'Rtr'],
+};
 const isPod33Row = (i: number) => i >= IN_POD33 && i < IN_POD33 + POD33_OUTS;
 
 const FLOW_MASTER = 'wbs-flow-master-stereo';
@@ -347,6 +353,9 @@ export class WebRouter {
   private rxStartedAt: Record<number, number> = {};
   /** Each input's own level (VU dB L, R), heard all the time: TAP flows and the sound card. */
   private srcDb: Record<number, [number, number]> = {};
+  /** Every channel a row's stream carries (dBFS RMS → VU), when it has more than two: the Network and MoIP
+   *  receivers' streams before the AMS-81 folds them (think 5.1 / N channels, user 2026-12-03) */
+  private srcCh: Record<number, number[]> = {};
   private srcAt = 0;
   private srcBusy = false;
   private scProbe: { ctx: AudioContext; an: AnalyserNode[]; stream: MediaStream; id: string } | null = null;
@@ -950,6 +959,7 @@ export class WebRouter {
           ${idx === IN_TAB ? `<div class="wr-strip-info" id="wrTabInfo"></div>` : ''}
           ${idx === IN_SOUNDCARD ? `<select class="wr-rx-pick" data-sc-pick aria-label="${c.name} device"><option value="">Default input</option></select>` : ''}
           ${isRxRow(idx) ? `<div class="wr-strip-info wr-rx-info wr-rx-open" data-rx-info="${idx}" data-rx-open="1" role="link" title="Choose the stream in the Receivers tab"></div>` : ''}
+          ${isRxRow(idx) ? `<div class="wr-chbars" data-chbars="${idx}" hidden title="Every channel received (the VU shows the AMS-81's fold, what routes)"></div>` : ''}
           ${this.meterPair('wrIn', idx)}${this.art ? `<span class="wr-strip-tag wr-pill-${c.pill}" hidden></span>` : ''}
         </div>
       </th>${cells}</tr>`;
@@ -987,6 +997,21 @@ export class WebRouter {
     const t = artTemplate(this.art);
     this.artSrc = t?.src ?? null;
     this.container.querySelectorAll('.wr-art-slot').forEach((slot) => slot.replaceChildren(...(t ? [t.tpl.cloneNode(true)] : [])));
+  }
+
+  /** A receiver row's bar per channel (5.1 / 7.1 named by speaker), shown only when its stream has more than two. */
+  private drawChannelBars(): void {
+    this.container.querySelectorAll<HTMLElement>('[data-chbars]').forEach((box) => {
+      const dbs = this.srcCh[+box.dataset.chbars!];
+      box.hidden = !dbs;
+      if (!dbs) return;
+      if (box.childElementCount !== dbs.length) {
+        const names = SPEAKERS[dbs.length];
+        box.innerHTML = dbs.map((_, c) => `<i title="${names?.[c] ?? `CH ${c + 1}`}"></i>`).join('');
+      }
+      // VU (0 = -18 dBFS) over -40 … +3
+      dbs.forEach((v, c) => (box.children[c] as HTMLElement).style.setProperty('--h', `${Math.max(0, Math.min(100, ((v + 40) / 43) * 100)).toFixed(0)}%`));
+    });
   }
 
   /**
@@ -1879,6 +1904,8 @@ export class WebRouter {
     'wbs-network-ams81': [7],
     'wbs-moip-ams81': [8],
   };
+  /** The streams as received, every channel (the rows above route their AMS-81 fold) */
+  private static readonly RX_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
 
   /** Keep every source's level fresh: TAP flow meters (5 a second) and the sound card probe. */
   private listen(): void {
@@ -1886,17 +1913,20 @@ export class WebRouter {
     if (!this.srcBusy && now - this.srcAt > 200) {
       this.srcAt = now;
       this.srcBusy = true;
-      const drop = () => { for (const k of Object.keys(this.srcDb)) if (+k !== IN_SOUNDCARD && +k !== IN_TAB) delete this.srcDb[+k]; };
+      const drop = () => { for (const k of Object.keys(this.srcDb)) if (+k !== IN_SOUNDCARD && +k !== IN_TAB) delete this.srcDb[+k]; this.srcCh = {}; };
       fetch(`${this.daemonUrl}/api/mxl/rings?bins=60`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => {
           drop();
+          this.srcCh = {};
+          // RMS dBFS → VU (0 VU = -18 dBFS, EBU alignment)
+          const vu = (c: any) => (typeof c?.rms_db === 'number' && c.rms_db > -100 ? c.rms_db + 18 : -60);
           for (const f of d?.flows ?? []) {
+            const rx = WebRouter.RX_FLOWS[f.flow_id];
+            if (rx !== undefined && (f.channels ?? []).length > 2) this.srcCh[rx] = f.channels.map(vu);
             const rows = WebRouter.SRC_FLOWS[f.flow_id];
             if (!rows) continue;
             const ch = f.channels ?? [];
-            // RMS dBFS → VU (0 VU = -18 dBFS, EBU alignment)
-            const vu = (c: any) => (typeof c?.rms_db === 'number' && c.rms_db > -100 ? c.rms_db + 18 : -60);
             const db: [number, number] = [vu(ch[0]), vu(ch[1] ?? ch[0])];
             rows.forEach((r) => { this.srcDb[r] = db; });
           }
@@ -2011,6 +2041,7 @@ export class WebRouter {
     const corr = typeof levels?.phaseCorrelation === 'number' ? levels.phaseCorrelation : null;
     const rowP = rowDb.map((db, i) => this.rowPhase(i, db, i === this.activeInput ? corr : null));
     rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1], n.inP[i], rowP[i]));
+    this.drawChannelBars();
     // A connected crosspoint's red LED glows while signal goes through it (if it glows it goes; user, 2026-12-03)
     this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => {
       const r = +b.dataset.row!, o = +b.dataset.col!;

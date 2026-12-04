@@ -1218,3 +1218,10 @@ html body .wr-matrix-btn.connected.wr-signal.wr-signal .wr-matrix-led.wr-matrix-
   border-radius: 50%;
   box-shadow: 0 0 4px #ff2a12, 0 0 9px rgba(255, 42, 18, 0.7);
 }
+
+/* A receiver row's every channel (think 5.1 / N channels, user 2026-12-03): a bar per channel under the
+   stream's name, shown when the stream carries more than two; the VU pair shows the AMS-81 fold that routes */
+.wr-chbars { display: flex; align-items: flex-end; gap: 1px; height: 14px; margin: 2px 0; padding: 1px; background: #0b0c0e; border: 1px solid #000; border-radius: 1px; }
+.wr-chbars[hidden] { display: none; }
+.wr-chbars > i { flex: 1 1 0; min-width: 1px; height: 100%; position: relative; background: #17191c; --h: 0%; }
+.wr-chbars > i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: #22c55e; }
