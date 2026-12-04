@@ -166,7 +166,7 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'HW 1', name: 'Monitor 1 / Speakers', sub: 'Sound card out (ALSA)', pill: 'hw' },
   { tag: 'HW 2', name: 'Studio Cue / HP', sub: 'Sound card out (control room listen)', pill: 'hw' },
   // The four Transmitters
-  { tag: 'MXL67-1', name: 'Repeater', sub: 'MXL flow wbs-flow-master-stereo (repeats the routed mix) → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'MXL67-1', name: 'Repeater', sub: 'MXL flows wbs-flow-master-stereo (the routed mix, folded to stereo) and wbs-flow-master-51 (all six channels, 5.1) → /dev/shm/mxl', pill: 'mxl' },
   { tag: 'MXL67-2', name: 'POD-33 1 kHz', sub: 'MXL flow POD-33-1kHz-Reference → /dev/shm/mxl', pill: 'mxl' },
   { tag: 'MXL67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 400 or 100 Hz (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
   { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter → /dev/shm/mxl', pill: 'mxl' },
@@ -986,6 +986,7 @@ export class WebRouter {
           <!-- the meter's label and its output's name on its outer side, with the meter (user, 2026-12-03) -->
           ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
           ${this.meterPair('wrOut', idx)}
+          ${WebRouter.TWIN_FLOWS_OF[idx] ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Its 5.1 twin, ${WebRouter.TWIN_FLOWS_OF[idx]}: every channel"></div>` : ''}
           ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
         </div>
       </${cell}>`;
@@ -1001,8 +1002,8 @@ export class WebRouter {
 
   /** A receiver row's bar per channel (5.1 / 7.1 named by speaker), shown only when its stream has more than two. */
   private drawChannelBars(): void {
-    this.container.querySelectorAll<HTMLElement>('[data-chbars]').forEach((box) => {
-      const dbs = this.srcCh[+box.dataset.chbars!];
+    this.container.querySelectorAll<HTMLElement>('[data-chbars],[data-outch]').forEach((box) => {
+      const dbs = box.dataset.outch !== undefined ? this.outCh[+box.dataset.outch] : this.srcCh[+box.dataset.chbars!];
       box.hidden = !dbs;
       if (!dbs) return;
       if (box.childElementCount !== dbs.length) {
@@ -1906,6 +1907,10 @@ export class WebRouter {
   };
   /** The streams as received, every channel (the rows above route their AMS-81 fold) */
   private static readonly RX_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
+  /** The outputs' N-channel twins (user, 2026-12-03: "5.1 siblings"): flow → output index, and back */
+  private static readonly TWIN_FLOWS: Record<string, number> = { 'wbs-flow-master-51': OUTPUTS.findIndex((o) => o.tag === 'MXL67-1') };
+  private static readonly TWIN_FLOWS_OF: Record<number, string> = Object.fromEntries(Object.entries(WebRouter.TWIN_FLOWS).map(([f, i]) => [i, f]));
+  private outCh: Record<number, number[]> = {};
 
   /** Keep every source's level fresh: TAP flow meters (5 a second) and the sound card probe. */
   private listen(): void {
@@ -1913,17 +1918,20 @@ export class WebRouter {
     if (!this.srcBusy && now - this.srcAt > 200) {
       this.srcAt = now;
       this.srcBusy = true;
-      const drop = () => { for (const k of Object.keys(this.srcDb)) if (+k !== IN_SOUNDCARD && +k !== IN_TAB) delete this.srcDb[+k]; this.srcCh = {}; };
+      const drop = () => { for (const k of Object.keys(this.srcDb)) if (+k !== IN_SOUNDCARD && +k !== IN_TAB) delete this.srcDb[+k]; this.srcCh = {}; this.outCh = {}; };
       fetch(`${this.daemonUrl}/api/mxl/rings?bins=60`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => {
           drop();
           this.srcCh = {};
+          this.outCh = {};
           // RMS dBFS → VU (0 VU = -18 dBFS, EBU alignment)
           const vu = (c: any) => (typeof c?.rms_db === 'number' && c.rms_db > -100 ? c.rms_db + 18 : -60);
           for (const f of d?.flows ?? []) {
             const rx = WebRouter.RX_FLOWS[f.flow_id];
             if (rx !== undefined && (f.channels ?? []).length > 2) this.srcCh[rx] = f.channels.map(vu);
+            const twin = WebRouter.TWIN_FLOWS[f.flow_id];
+            if (twin !== undefined && (f.channels ?? []).length > 2) this.outCh[twin] = f.channels.map(vu);
             const rows = WebRouter.SRC_FLOWS[f.flow_id];
             if (!rows) continue;
             const ch = f.channels ?? [];
