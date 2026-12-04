@@ -959,7 +959,7 @@ export class WebRouter {
           ${idx === IN_TAB ? `<div class="wr-strip-info" id="wrTabInfo"></div>` : ''}
           ${idx === IN_SOUNDCARD ? `<select class="wr-rx-pick" data-sc-pick aria-label="${c.name} device"><option value="">Default input</option></select>` : ''}
           ${isRxRow(idx) ? `<div class="wr-strip-info wr-rx-info wr-rx-open" data-rx-info="${idx}" data-rx-open="1" role="link" title="Choose the stream in the Receivers tab"></div>` : ''}
-          ${isRxRow(idx) ? `<div class="wr-chbars" data-chbars="${idx}" hidden title="Every channel received (the VU shows the AMS-81's fold, what routes)"></div>` : ''}
+          <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
           ${this.meterPair('wrIn', idx)}${this.art ? `<span class="wr-strip-tag wr-pill-${c.pill}" hidden></span>` : ''}
         </div>
       </th>${cells}</tr>`;
@@ -986,7 +986,7 @@ export class WebRouter {
           <!-- the meter's label and its output's name on its outer side, with the meter (user, 2026-12-03) -->
           ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
           ${this.meterPair('wrOut', idx)}
-          ${WebRouter.TWIN_FLOWS_OF[idx] ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Its 5.1 twin, ${WebRouter.TWIN_FLOWS_OF[idx]}: every channel"></div>` : ''}
+          ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends${WebRouter.TWIN_FLOWS_OF[idx] ? ` (its 5.1 twin ${WebRouter.TWIN_FLOWS_OF[idx]})` : ''}, shown when it has more than two"></div>` : ''}
           ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
         </div>
       </${cell}>`;
@@ -1911,6 +1911,10 @@ export class WebRouter {
   private static readonly TWIN_FLOWS: Record<string, number> = { 'wbs-flow-master-51': OUTPUTS.findIndex((o) => o.tag === 'MXL67-1') };
   private static readonly TWIN_FLOWS_OF: Record<number, string> = Object.fromEntries(Object.entries(WebRouter.TWIN_FLOWS).map(([f, i]) => [i, f]));
   private outCh: Record<number, number[]> = {};
+  /** Each MXL output's own flow: flow → output indexes (MXL67-1 … 6, in OUTPUTS' order) */
+  private static readonly OUT_FLOWS: Record<string, number[]> = Object.fromEntries(
+    [['wbs-flow-master-stereo', 'MXL67-1'], ['wbs-flow-ref-tone', 'MXL67-2'], ['wbs-flow-ref-tone-low', 'MXL67-3'], ['wbs-flow-bit-spitter', 'MXL67-4'],
+      ['wbs-network-ams81', 'MXL67-5'], ['wbs-moip-ams81', 'MXL67-6']].map(([f, t]) => [f, [OUTPUTS.findIndex((o) => o.tag === t)]]));
 
   /** Keep every source's level fresh: TAP flow meters (5 a second) and the sound card probe. */
   private listen(): void {
@@ -1930,8 +1934,11 @@ export class WebRouter {
           for (const f of d?.flows ?? []) {
             const rx = WebRouter.RX_FLOWS[f.flow_id];
             if (rx !== undefined && (f.channels ?? []).length > 2) this.srcCh[rx] = f.channels.map(vu);
-            const twin = WebRouter.TWIN_FLOWS[f.flow_id];
-            if (twin !== undefined && (f.channels ?? []).length > 2) this.outCh[twin] = f.channels.map(vu);
+            // every metering point N channels: an output's flow (or its wider twin), an input's flow, all channels
+            const n = (f.channels ?? []).length;
+            const outs = [WebRouter.TWIN_FLOWS[f.flow_id], ...(WebRouter.OUT_FLOWS[f.flow_id] ?? [])].filter((o) => o !== undefined);
+            for (const o of outs) if (n > 2 && (this.outCh[o]?.length ?? 0) < n) this.outCh[o] = f.channels.map(vu);
+            for (const r of WebRouter.SRC_FLOWS[f.flow_id] ?? []) if (n > 2 && rx === undefined && !this.srcCh[r]) this.srcCh[r] = f.channels.map(vu);
             const rows = WebRouter.SRC_FLOWS[f.flow_id];
             if (!rows) continue;
             const ch = f.channels ?? [];
