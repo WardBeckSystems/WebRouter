@@ -1617,8 +1617,15 @@ export class WebRouter {
         const info = root?.querySelector(`[data-rx-info="${idx}"]`);
         if (!info) continue;
         const inTab = root === this.rxEl;
-        info.textContent = inTab ? state : st?.error ? st.error : (stream?.name ?? cur) || 'no flow · receivers tab';
-        info.classList.toggle('wr-rx-error', !!st?.error);
+        // a fault on the router row (user, 2026-12-04: "the row goes red"): the whole input row turns red, its info
+        // stays the flow's name and the TAP's message is the tooltip, not a paragraph down the input column
+        const err = !!st?.error;
+        info.textContent = inTab ? state : (stream?.name ?? cur) || 'no flow · receivers tab';
+        info.classList.toggle('wr-rx-error', err && inTab);
+        if (!inTab) {
+          info.closest('tr')?.classList.toggle('wr-row-fault', err);
+          if (err) info.setAttribute('title', st!.error!); else info.removeAttribute('title');
+        }
       }
     }
   }

@@ -750,6 +750,9 @@ html .wr-rack button.wr-strip-name.wr-btn-open-flow { background: none; padding:
 }
 .wr-grid .wr-in-strip .wr-rx-info { grid-column: 1; }
 .wr-rx-info.wr-rx-error { color: #dc2626; white-space: normal; }
+/* an input the TAP cannot receive: the whole row goes red (its crosspoints, its meter cell), the message in the tooltip */
+tr.wr-row-fault > * { box-shadow: inset 0 1px 0 rgba(239, 68, 68, 0.7), inset 0 -1px 0 rgba(239, 68, 68, 0.7), inset 0 0 0 999px rgba(220, 38, 38, 0.28) !important; } /* the cells' backgrounds are the themes' (!important): the fill is a shadow */
+tr.wr-row-fault .wr-rx-info, tr.wr-row-fault th, tr.wr-row-fault .wr-strip-name { color: #fca5a5; }
 
 /* Signal-flow wires over the crosspoint grid (drawWires): input → along the row → up to the output */
 .wr-wire-wrap { position: relative; }
