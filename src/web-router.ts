@@ -167,7 +167,7 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'HW 2', name: 'Studio Cue / HP', sub: 'Sound card out (control room listen)', pill: 'hw' },
   // The four Transmitters
   { tag: 'MXL67-1', name: 'Repeater', sub: 'MXL flows wbs-flow-master-stereo (the routed mix, folded to stereo) and wbs-flow-master-51 (all six channels, 5.1) → /dev/shm/mxl', pill: 'mxl' },
-  { tag: 'MXL67-2', name: 'POD-33 1 kHz', sub: 'MXL flow POD-33-1kHz-Reference → /dev/shm/mxl', pill: 'mxl' },
+  { tag: 'MXL67-2', name: 'POD-33 1 kHz', sub: 'MXL flows POD-33-1kHz-Reference (stereo) and wbs-flow-ref-tone-51 (5.1) → /dev/shm/mxl', pill: 'mxl' },
   { tag: 'MXL67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 400 or 100 Hz (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
   { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter → /dev/shm/mxl', pill: 'mxl' },
   // Loop outs: the receivers' stereo fold-downs sent on again
@@ -1908,7 +1908,11 @@ export class WebRouter {
   /** The streams as received, every channel (the rows above route their AMS-81 fold) */
   private static readonly RX_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
   /** The outputs' N-channel twins (user, 2026-12-03: "5.1 siblings"): flow → output index, and back */
-  private static readonly TWIN_FLOWS: Record<string, number> = { 'wbs-flow-master-51': OUTPUTS.findIndex((o) => o.tag === 'MXL67-1') };
+  private static readonly TWIN_FLOWS: Record<string, number> = Object.fromEntries([
+    ['wbs-flow-master-51', 'MXL67-1'], ['wbs-flow-ref-tone-51', 'MXL67-2'], ['wbs-flow-ref-tone-low-51', 'MXL67-3'], ['wbs-flow-bit-spitter-51', 'MXL67-4'],
+    // the loop outs send the AMS-81 fold; the stream itself, every channel, is the receiver's
+    ['wbs-network-rx', 'MXL67-5'], ['wbs-moip-rx', 'MXL67-6'],
+  ].map(([f, t]) => [f, OUTPUTS.findIndex((o) => o.tag === t)]));
   private static readonly TWIN_FLOWS_OF: Record<number, string> = Object.fromEntries(Object.entries(WebRouter.TWIN_FLOWS).map(([f, i]) => [i, f]));
   private outCh: Record<number, number[]> = {};
   /** Each MXL output's own flow: flow → output indexes (MXL67-1 … 6, in OUTPUTS' order) */
