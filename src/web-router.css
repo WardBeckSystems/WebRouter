@@ -1225,3 +1225,9 @@ html body .wr-matrix-btn.connected.wr-signal.wr-signal .wr-matrix-led.wr-matrix-
 .wr-chbars[hidden] { display: none; }
 .wr-chbars > i { flex: 1 1 0; min-width: 1px; height: 100%; position: relative; background: #17191c; --h: 0%; }
 .wr-chbars > i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: #22c55e; }
+
+/* The AMS-81's meters are the transmitters' bars (routing-console.css .rc-tx-bars: 52 px tall, bars up to 14 px, 2 px
+   apart, the same micro POD-22 and speed; user, 2026-12-04): a pair on top of each pair module, the four pairs under
+   the receiver's eye, a wider gap between pairs */
+.wr-rx-txbars { flex: none; align-self: stretch; width: auto; margin: 4px 6px 0; }
+.wr-ams-txbars { flex: none; margin: 2px 10px 0; }
