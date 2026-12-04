@@ -1133,7 +1133,8 @@ export class WebRouter {
       const value = !ok ? (this.daemonOnline ? 'not this input' : 'needs the TAP') : on ? 'made' : 'open';
       const flow = MXL_FLOW[col];
       if (col < METERS || !flow) {
-        return local(control, value, `the router's crosspoint grid: ${OUTPUTS[col].tag} is the meter's INPUT ${col + 1} key, in this page; not on the TAP`, 'one input per meter input; the lit one again empties it');
+        return { ...local(control, value, `the router's crosspoint grid: ${OUTPUTS[col].tag} is the meter's INPUT ${col + 1} key, in this page; not on the TAP`, 'one input per meter input; the lit one again empties it'),
+          js: `xtmWebRouter.toggleCrosspoint(${row}, ${col})` };
       }
       // The transmitter carries its own source; the crosspoint tells the TAP what feeds it (SDP i=, its name)
       const after = on ? INPUTS.map((_, r) => r).filter((r) => r !== row && this.matrix[r][col] && this.canRoute(r, col)) : [row];
