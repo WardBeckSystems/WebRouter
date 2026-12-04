@@ -485,16 +485,13 @@ export class WebRouter {
         ${drawEye ? `<span class="wr-rx-screen"><canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas></span>` : ''}
         <!-- the AMS-81 pair keys, one row under the eye (user, 2026-12-03), not at the foot of each pair -->
         <div class="wr-ams-btns wr-ams-top wr-ams-pairkeys" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
-        <!-- the transmitters' bars, as four pairs (user, 2026-12-04: "I want those meters … those speeds … sizing and spacing … 4 pairs") -->
-        ${meters ? `<div class="rc-tx-bars wr-rx-txbars" data-rx-meters="${RECEIVERS[idx].rx}" aria-hidden="true">${AMS_PAIRS.map((_, p) => `<span class="rc-tx-pair">${[2 * p, 2 * p + 1].map((ch) => `<span class="rc-tx-bar" data-meter-ch="${ch}" title="CH ${ch + 1}"></span>`).join('')}</span>`).join('')}</div>` : ''}
         </div></div>
         <div class="wr-ams-grid wr-ams-split" data-ams-grid="${idx}">
-        <div class="wr-mix" aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
+        <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
           <section class="wbs-mod wr-ams-mod" aria-label="${c.name} AMS-81 ${v}">
             <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div><div class="wbs-mod-does">${v}</div>
-            <!-- its pair's bars on top as the transmitters draw them (user, 2026-12-04), then pan, fader, CH ON -->
-            ${meters ? `<div class="rc-tx-bars wr-ams-txbars" data-rx-meters="${RECEIVERS[idx].rx}" aria-hidden="true">${[2 * p, 2 * p + 1].map((ch) => `<span class="rc-tx-bar" data-meter-ch="${ch}" title="CH ${ch + 1}"></span>`).join('')}</div>` : ''}
-            <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, false)).join('')}</div>
+            <!-- pan on top, the fader with its channel's VU bar beside it, CH ON at the foot (user, 2026-12-03) -->
+            <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, !!meters)).join('')}</div>
           </section>`).join('')}</div>
         </div>
       </section>`;
