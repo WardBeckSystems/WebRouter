@@ -1180,6 +1180,12 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 .wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.559); }
 .wr-rx-pair .wr-ams-mod .wr-mix-fm { gap: 0; }
 .wr-rx-pair .wr-ams-mod .wr-ams-strips { justify-content: space-between; padding: 0 2px; }
+/* (user, 2026-12-03: "think 2 faders and a centerline") each channel owns half the module, either side of
+   its centre line; the meter hugs the cap (the plate's blank right edge goes under it) and the fader sits
+   10 px further right than it did against the left trim */
+.wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch { flex: 1 1 0; min-width: 0; }
+.wr-rx-pair .wr-ams-mod .wr-mix-meter { margin-left: -14px; position: relative; }
+.wr-rx-pair .wr-ams-mod .wr-mix-fm { position: relative; left: 2px; }
 
 /* Two outputs to a module (user, 2026-12-03: "MTR 2's VU at the bottom and its row of buttons right beside
    row one's"): the module is one 175 px panel; its two crosspoint columns are half each, the trim on the
