@@ -171,8 +171,8 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'MXL67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 5.1, 400 or 100 Hz on all six (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
   { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter, 5.1 (all six) → /dev/shm/mxl', pill: 'mxl' },
   // Loop outs: the receivers' stereo fold-downs sent on again
-  { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 Network, its AMS-81 fold-down) → AES67', pill: 'mxl' },
-  { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (CH 9 MoIP, its AMS-81 fold-down) → AES67', pill: 'mxl' },
+  { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 Network, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
+  { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (CH 9 MoIP, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
 ];
 
 const SHORT_OUT = ['Input 1', 'Input 2', 'Input 3', 'Input 4', 'Speakers', 'Cue/HP', 'Repeater', '1 kHz', '400 Hz', 'Bit Spitter', 'Network out', 'MoIP out'];
@@ -986,7 +986,7 @@ export class WebRouter {
           <!-- the meter's label and its output's name on its outer side, with the meter (user, 2026-12-03) -->
           ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
           ${this.meterPair('wrOut', idx)}
-          ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends${WebRouter.TWIN_FLOWS_OF[idx] ? ` (the stream as received, ${WebRouter.TWIN_FLOWS_OF[idx]})` : ''}, shown when it has more than two"></div>` : ''}
+          ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends, shown when it has more than two"></div>` : ''}
           ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${this.outName(idx)}</div>` : ''}
         </div>
       </${cell}>`;
@@ -1907,12 +1907,6 @@ export class WebRouter {
   };
   /** The streams as received, every channel (the rows above route their AMS-81 fold) */
   private static readonly RX_FLOWS: Record<string, number> = { 'wbs-network-rx': 7, 'wbs-moip-rx': 8 };
-  /** The loop outs' streams as received, every channel (they send the AMS-81 fold): flow → output index, and back */
-  private static readonly TWIN_FLOWS: Record<string, number> = Object.fromEntries([
-    // the loop outs send the AMS-81 fold; the stream itself, every channel, is the receiver's
-    ['wbs-network-rx', 'MXL67-5'], ['wbs-moip-rx', 'MXL67-6'],
-  ].map(([f, t]) => [f, OUTPUTS.findIndex((o) => o.tag === t)]));
-  private static readonly TWIN_FLOWS_OF: Record<number, string> = Object.fromEntries(Object.entries(WebRouter.TWIN_FLOWS).map(([f, i]) => [i, f]));
   private outCh: Record<number, number[]> = {};
   /** Each MXL output's own flow: flow → output indexes (MXL67-1 … 6, in OUTPUTS' order) */
   private static readonly OUT_FLOWS: Record<string, number[]> = Object.fromEntries(
@@ -1937,15 +1931,17 @@ export class WebRouter {
           for (const f of d?.flows ?? []) {
             const rx = WebRouter.RX_FLOWS[f.flow_id];
             if (rx !== undefined && (f.channels ?? []).length > 2) this.srcCh[rx] = f.channels.map(vu);
-            // every metering point N channels: an output's flow (or its wider twin), an input's flow, all channels
+            // every metering point N channels: an output's flow, an input's flow, all channels
             const n = (f.channels ?? []).length;
-            const outs = [WebRouter.TWIN_FLOWS[f.flow_id], ...(WebRouter.OUT_FLOWS[f.flow_id] ?? [])].filter((o) => o !== undefined);
-            for (const o of outs) if (n > 2 && (this.outCh[o]?.length ?? 0) < n) this.outCh[o] = f.channels.map(vu);
+            for (const o of WebRouter.OUT_FLOWS[f.flow_id] ?? []) if (n > 2) this.outCh[o] = f.channels.map(vu);
             for (const r of WebRouter.SRC_FLOWS[f.flow_id] ?? []) if (n > 2 && rx === undefined && !this.srcCh[r]) this.srcCh[r] = f.channels.map(vu);
             const rows = WebRouter.SRC_FLOWS[f.flow_id];
             if (!rows) continue;
             const ch = f.channels ?? [];
-            const db: [number, number] = [vu(ch[0]), vu(ch[1] ?? ch[0])];
+            // a 5.1 flow (the AMS-81's Lo/Ro, passed through) on a stereo VU: its ITU fold, in power
+            const p = (c: any) => (typeof c?.rms_db === 'number' && c.rms_db > -100 ? 10 ** (c.rms_db / 10) : 0);
+            const fold = (a: number, s: number) => { const w = p(ch[a]) + 0.5 * p(ch[2]) + 0.5 * p(ch[s]); return w > 0 ? 10 * Math.log10(w) + 18 : -60; };
+            const db: [number, number] = ch.length >= 6 ? [fold(0, 4), fold(1, 5)] : [vu(ch[0]), vu(ch[1] ?? ch[0])];
             rows.forEach((r) => { this.srcDb[r] = db; });
           }
         })
