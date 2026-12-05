@@ -927,27 +927,26 @@ export class WebRouter {
           <div class="wr-wire-wrap">
           <svg class="wr-wires" aria-hidden="true"></svg>
           <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix: inputs down, outputs across">
-            <colgroup><col class="wr-col-in"><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>
+            <colgroup><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>
             <thead>
-              <!-- Only modules: the inputs' names module and their meters module (user, 2026-12-04: "names on one
-                   module and meters on another"), then a module per two outputs (WBS · screw, screw at the foot) -->
+              <!-- Only modules: the inputs' module, each input's name stacked on its meter (user, 2026-12-04: "what a bad use
+                   of space … stack them in the routing"), then a module per two outputs (WBS · screw, screw at the foot) -->
               <tr class="wr-mod-top" aria-hidden="true">
-                <th class="wr-grid-in"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>M498</span></div></th>
-                <th class="wr-grid-inm"><i class="dv-screw"></i></th>
+                <th class="wr-grid-inm"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>M498</span></div></th>
                 ${GRID_PAIRS.map(([a]) => `<th colspan="2" class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
               </tr>
               <tr>
-              <th class="wr-grid-corner" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
+              <th class="wr-grid-corner wr-grid-inm" aria-label="Inputs down, outputs across"></th>
               ${GRID_PAIRS.map(([a]) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
             </tr></thead>
             <tbody>${INPUTS.map((c, r) => this.renderInputRow(c, r)).join('')}</tbody>
             <tfoot>
               <tr class="wr-pair-foot">
-                <td class="wr-grid-in"></td><td class="wr-grid-inm"></td>
+                <td class="wr-grid-inm"></td>
                 ${GRID_PAIRS.map(([, b]) => (b < 0 ? `<td colspan="2" class="wr-pair"></td>` : this.renderOutputCell(OUTPUTS[b], b, 'td'))).join('')}
               </tr>
               <tr class="wr-mod-foot" aria-hidden="true">
-              <td><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td><td class="wr-grid-inm"><i class="dv-screw"></i></td>
+              <td class="wr-grid-inm"><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td>
               ${GRID_PAIRS.map(([a]) => `<td colspan="2" class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></td>`).join('')}
             </tr></tfoot>
           </table>
@@ -971,7 +970,7 @@ export class WebRouter {
         </button>
       </td>`).join('');
     return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
-      <th class="wr-grid-in" scope="row">
+      <th class="wr-grid-inm wr-grid-stack" scope="row">
         <div class="wr-strip wr-in-strip" id="wrInStrip${idx}" data-in-idx="${idx}" title="${c.name} — ${c.sub}\nAlways listening: its meter shows the source. Click to play it.">
           <div class="wr-strip-top">
             ${this.art ? '' : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`}
@@ -982,8 +981,8 @@ export class WebRouter {
           <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
           ${this.art ? `<span class="wr-strip-tag wr-pill-${c.pill}" hidden></span>` : ''}
         </div>
-      </th>
-      <td class="wr-grid-inm"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${this.meterPair('wrIn', idx)}</div></td>${cells}</tr>`;
+        <div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${this.meterPair('wrIn', idx)}</div>
+      </th>${cells}</tr>`;
   }
 
   /** An output's name, beside its meter's tag (the 400 Hz one switches 400 / 100 Hz, an MXL one opens its flow). */

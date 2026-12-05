@@ -1247,3 +1247,11 @@ html body .wr-grid .wr-grid-inm { padding: 1px 8px !important; text-align: cente
 .wr-grid > tbody > tr > .wr-pb .wr-matrix-btn { translate: 0 5px; }
 /* a square meter (the MXL theme's) keeps the rows as short as the wide one: capped, centred in its width */
 html body .wr-grid .wr-in-meter .wr-theme-meter-svg { max-height: 72px; }
+
+/* Each input's name stacked on its meter, one module (user, 2026-12-04: "what a bad use of space … stack them in the
+   routing"): the name a readable screen across the module, the picker or the stream under it, the VU below. */
+html body #routerStage .wr-grid > tbody > tr > .wr-grid-stack { padding: 3px 8px !important; vertical-align: middle; text-align: left; }
+.wr-grid-stack .wr-in-strip { display: block; margin: 0 0 2px; padding: 0; background: none; border: 0; box-shadow: none; }
+.wr-grid-stack .wr-in-strip .wr-strip-top { display: block; }
+.wr-grid-stack .wr-in-strip .dm-name { max-width: 100%; width: 100%; font-size: 12px; box-sizing: border-box; }
+.wr-grid-stack .wr-in-strip :is(select, .wr-rx-info) { width: 100%; }
