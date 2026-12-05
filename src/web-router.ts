@@ -478,7 +478,7 @@ export class WebRouter {
       // beside its fader), the pairs under the CH ONs. data-ams on the card: both key rows are one AMS-81.
       return `<section class="wr-grid-card wr-rx-card" data-ams="${idx}" aria-label="${c.name} receiver">
         <div class="wr-rx-top"><div class="wr-rx-left wbs-mod">
-        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div><div class="wbs-mod-does">${c.tag}</div>
+        <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div>
         <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"${v === 'LoRo' ? '' : ` title="Preset ${v}: tap to recall, hold to store the stream, faders, CH ONs and pans"`}><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
         <div class="wr-rx-body">
           <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
@@ -500,7 +500,8 @@ export class WebRouter {
         <div class="wr-ams-grid wr-ams-split" data-ams-grid="${idx}">
         <div class="wr-mix"${meters ? ` data-rx-meters="${RECEIVERS[idx].rx}"` : ''} aria-label="${c.name} mix">${AMS_PAIRS.map((v, p) => `
           <section class="wbs-mod wr-ams-mod" aria-label="${c.name} AMS-81 ${v}">
-            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div><div class="wbs-mod-does">${v}</div>
+            <!-- no white lettering at the foot (user, 2026-12-05: "this should not have the white silk screen") -->
+            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>AMS-81</span></div>
             <!-- pan on top, the fader with its channel's VU bar beside it, CH ON at the foot (user, 2026-12-03) -->
             <div class="wr-ams-strips">${[2 * p, 2 * p + 1].map((ch) => mixStrip(ch, !!meters)).join('')}</div>
           </section>`).join('')}</div>
@@ -1571,7 +1572,8 @@ export class WebRouter {
       // stream's own labels when the TAP has them, else the speakers of a 5.1 / 7.1, else CH n
       grid.querySelectorAll<HTMLElement>('[data-mix-ch]').forEach((strip) => {
         const c = +strip.dataset.mixCh! - 1;
-        setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CH_COLS, 'yellow');
+        // the second of a pair against the right of its screen (user, 2026-12-05: "the ch two should be right justified")
+        setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CH_COLS, 'yellow', 1, c % 2 ? 'right' : 'left');
       });
       row.querySelectorAll<HTMLButtonElement>('[data-ams-sel]').forEach((b) => {
         const v = b.dataset.amsSel!;
