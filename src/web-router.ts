@@ -195,6 +195,8 @@ export const MXL_FLOW: Record<number, string> = {
 const METERS = 4; // columns 0-3: Meter Input 1-4
 /** A name's screen: 16 characters (a longer one scrolls when its strip is selected); a channel's, 6. */
 const NAME_COLS = 16;
+/** the M498's screens: fewer, bigger characters (user, 2026-12-05: "I want the text larger and easier to read"); longer scrolls */
+const FAN_COLS = 12;
 const CH_COLS = 6;
 const OUT_SPEAKERS = 4;
 const OUT_CUE = 5;
@@ -913,7 +915,7 @@ export class WebRouter {
 
   /** The router's names on red dot-matrix screens (user, 2026-12-04: "red DOT MATRIX … 16 chars"). */
   private dotNames(root: ParentNode): void {
-    root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((el) => setDotName(el, el.textContent ?? '', NAME_COLS));
+    root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((el) => setDotName(el, el.textContent ?? '', FAN_COLS));
     this.renderWhat();
   }
 
@@ -934,7 +936,7 @@ export class WebRouter {
     if (!el) return;
     let scr = el.querySelector<HTMLElement>(':scope > .wr-what-dm');
     if (!scr) { scr = document.createElement('span'); scr.className = 'wr-what-dm'; el.prepend(scr); }
-    setDotName(scr, text, NAME_COLS);
+    setDotName(scr, text, FAN_COLS);
   }
 
   // ───────────────────────────── markup ─────────────────────────────
@@ -944,7 +946,7 @@ export class WebRouter {
       <div class="wr-rack">
         <div class="wr-grid-card" style="--wr-rows:${INPUTS.length};--wr-rows-off:${IN_POD33}">
           <div class="wr-wire-wrap">
-          <svg class="wr-wires" aria-hidden="true"></svg>
+          <svg class="wr-wires" aria-hidden="true"></svg><svg class="wr-wires wr-fans" aria-hidden="true"></svg>
           <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix: inputs down, outputs across">
             <colgroup><col class="wr-col-inn"><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>
             <thead>
@@ -1666,7 +1668,7 @@ export class WebRouter {
         // Receivers tab: a fault is no paragraph but the screen, two lines of big yellow, blinking (setDotAlarm)
         if (inTab && err) setDotAlarm(info, st!.error!);
         else if (inTab) { clearDotAlarm(info); info.textContent = said; }
-        else setDotName(info, said, NAME_COLS);
+        else setDotName(info, said, FAN_COLS);
         info.classList.toggle('wr-rx-error', err && inTab);
         if (!inTab) {
           info.closest('tr')?.classList.toggle('wr-row-fault', err);
@@ -1960,7 +1962,7 @@ export class WebRouter {
    * channel colour. Wires pass behind the other crosspoints (broken around their buttons).
    */
   private drawWires(): void {
-    const svg = this.container.querySelector<SVGSVGElement>('.wr-wires');
+    const svg = this.container.querySelector<SVGSVGElement>('.wr-wires:not(.wr-fans)');
     const wrap = svg?.parentElement;
     if (!svg || !wrap) return;
     const box = wrap.getBoundingClientRect();
@@ -1984,6 +1986,12 @@ export class WebRouter {
       if (b > at) d += horiz ? `M${at},${fixed}H${b}` : `M${fixed},${at}V${b}`;
       return d;
     };
+    const fans = this.container.querySelector<SVGSVGElement>('.wr-fans');
+    if (fans) {
+      fans.setAttribute('width', String(wrap.scrollWidth));
+      fans.setAttribute('height', String(wrap.scrollHeight));
+      fans.innerHTML = this.fanScreens(rel).join('');
+    }
     const paths: string[] = [];
     INPUTS.forEach((_, r) => {
       const strip = this.container.querySelector(`#wrInStrip${r}`);
@@ -2014,6 +2022,37 @@ export class WebRouter {
       paths.push(`<path d="${d}" stroke="${colour}" class="wr-wire${live ? ' live' : ''}"/>`);
     });
     svg.innerHTML = paths.join('');
+  }
+
+  /**
+   * The M498's screens fanned out (user, 2026-12-05: "the text here can fan out and have a line fanning to the vu
+   * meter"): the input screens spread evenly down the whole screens module, from under its head to above its foot,
+   * each a line from its right edge to its own VU, which stays on its row of crosspoints. Returns the lines.
+   */
+  private fanScreens(rel: (r: DOMRect) => { l: number; r: number; t: number; b: number }): string[] {
+    const top = this.container.querySelector('.wr-mod-top > .wr-grid-inn');
+    const foot = this.container.querySelector('.wr-mod-foot > .wr-grid-inn');
+    if (!top || !foot) return [];
+    const rows = INPUTS.map((_, r) => r).filter((r) => (this.container.querySelector(`#wrInStrip${r}`)?.closest('tr') as HTMLElement | null)?.offsetHeight);
+    const a = rel(top.getBoundingClientRect()).b + 4, b = rel(foot.getBoundingClientRect()).t - 4;
+    const pitch = (b - a) / Math.max(1, rows.length);
+    const lines: string[] = [];
+    rows.forEach((r, i) => {
+      const strip = this.container.querySelector<HTMLElement>(`#wrInStrip${r}`)!;
+      const cell = rel(strip.closest('th')!.getBoundingClientRect());
+      const want = a + (i + 0.5) * pitch;
+      strip.style.transform = `translateY(${(want - (cell.t + cell.b) / 2).toFixed(1)}px)`;
+      // the VU's own face: the drawn meter, not the cell it is centred in
+      // (its SVG spans the cell; the face is centred in it at its viewBox's shape)
+      const svg = [...this.container.querySelectorAll<SVGSVGElement>(`#wrInMeter${r} svg`)].find((e) => e.getBoundingClientRect().width > 4);
+      if (!svg) return;
+      const box = svg.getBoundingClientRect(), vb = svg.viewBox?.baseVal;
+      const fw = vb?.width && vb.height ? Math.min(box.width, (box.height * vb.width) / vb.height) : box.width;
+      const s = rel(strip.getBoundingClientRect()), m = rel(new DOMRect(box.left + (box.width - fw) / 2, box.top, fw, box.height));
+      const x0 = s.r, y0 = want, x1 = m.l - 2, y1 = (m.t + m.b) / 2, mx = (x0 + x1) / 2;
+      lines.push(`<path class="wr-fan${this.isInputLive(r) ? ' live' : ''}" d="M${x0.toFixed(1)},${y0.toFixed(1)}C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}"/>`);
+    });
+    return lines;
   }
 
   // ───────────────────────────── metering ─────────────────────────────
