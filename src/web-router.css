@@ -1237,8 +1237,8 @@ html body .wr-grid .wr-in-strip.wr-in-strip { grid-template-columns: minmax(0, 1
 html body #routerStage .wr-grid col.wr-col-inm,
 html body #routerStage .wr-grid > * > tr > .wr-grid-inm { width: 175px !important; min-width: 175px !important; max-width: 175px !important; }
 html body .wr-grid .wr-grid-inm { padding: 1px 8px !important; text-align: center; vertical-align: middle; }
-/* the meter as wide as the old one beside the name, so the rows stay as tall as they were */
-.wr-grid .wr-in-meter { cursor: pointer; border: 1px solid transparent; border-radius: 4px; padding: 1px; width: 112px; margin: 0 auto; }
+/* the meter as wide as its module (user, 2026-12-04: "this should be larger") */
+.wr-grid .wr-in-meter { cursor: pointer; border: 1px solid transparent; border-radius: 4px; padding: 1px; width: 100%; box-sizing: border-box; margin: 0 auto; }
 .wr-grid .wr-in-meter .wr-theme-meters-wrap { margin: 0; }
 .wr-grid .wr-in-meter.selected { border-color: #f97316; background: rgba(249, 115, 22, 0.12); box-shadow: 0 0 10px rgba(249, 115, 22, 0.25); }
 
@@ -1246,4 +1246,4 @@ html body .wr-grid .wr-grid-inm { padding: 1px 8px !important; text-align: cente
 .wr-grid > tbody > tr > .wr-pa .wr-matrix-btn { translate: 0 -5px; }
 .wr-grid > tbody > tr > .wr-pb .wr-matrix-btn { translate: 0 5px; }
 /* a square meter (the MXL theme's) keeps the rows as short as the wide one: capped, centred in its width */
-html body .wr-grid .wr-in-meter .wr-theme-meter-svg { max-height: 48px; }
+html body .wr-grid .wr-in-meter .wr-theme-meter-svg { max-height: 72px; }

@@ -351,6 +351,7 @@ export class WebRouter {
   private hwEl: HTMLElement | null = null;
   private tabKey = '';
   private wasExternal = false;
+  /** the tab's origin, rate and level as a line under its name: gone (user, 2026-12-04: "a mouse over detail", keep the screen clean); the strip's title carries it */
   private tabInfoEl: Element | null = null;
   private tabPeak = -120;
   private listeners = new Set<(router: WebRouter) => void>();
@@ -976,7 +977,6 @@ export class WebRouter {
             ${this.art ? '' : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`}
             <span class="wr-strip-name" id="wrInName${idx}">${c.name}</span>
           </div>
-          ${idx === IN_TAB ? `<div class="wr-strip-info" id="wrTabInfo"></div>` : ''}
           ${idx === IN_SOUNDCARD ? `<select class="wr-rx-pick" data-sc-pick aria-label="${c.name} device"><option value="">Default input</option></select>` : ''}
           ${isRxRow(idx) ? `<div class="wr-strip-info wr-rx-info wr-rx-open" data-rx-info="${idx}" data-rx-open="1" role="link" title="Choose the stream in the Receivers tab"></div>` : ''}
           <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
