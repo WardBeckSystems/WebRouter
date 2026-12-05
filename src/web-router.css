@@ -1255,3 +1255,21 @@ html body #routerStage .wr-grid > tbody > tr > .wr-grid-stack { padding: 3px 8px
 .wr-grid-stack .wr-in-strip .wr-strip-top { display: block; }
 .wr-grid-stack .wr-in-strip .dm-name { max-width: 100%; width: 100%; font-size: 12px; box-sizing: border-box; }
 .wr-grid-stack .wr-in-strip :is(select, .wr-rx-info) { width: 100%; }
+
+/* The stacked inputs fit their module (user, 2026-12-04: the routing module ran off the foot of the rack). The output
+   modules' heads and feet (a VU top and foot each) take ~300 px of the 574.2, so --wr-head says so and the nine inputs
+   share the rest (--wr-row). One line a row, the most telling: the device picker (soundcard), the stream (receivers),
+   else the name; the VU under it, what is left, centred. */
+#routerStage .wr-grid { --wr-head: 300px; }
+html body #routerStage .wr-grid > tbody > tr > .wr-grid-stack { height: var(--wr-row); padding: 1px 6px !important; overflow: hidden; }
+#routerStage .wr-grid-stack .wr-in-strip { margin: 0; height: 13px; overflow: hidden; }
+#routerStage .wr-grid-stack .wr-in-strip :is(.wr-strip-top, .dm-name) { height: 13px; font-size: 10px; line-height: 13px; }
+#routerStage .wr-grid-stack .wr-in-strip :is(select, .wr-rx-info) { height: 13px; font-size: 9px; line-height: 13px; padding: 0 2px; overflow: hidden; white-space: nowrap; }
+#routerStage .wr-grid-stack .wr-in-strip:has(select, .wr-rx-info) .wr-strip-top { display: none; }
+#routerStage .wr-grid-stack .wr-in-strip:has(select) .wr-rx-info { display: none; }
+#routerStage .wr-grid-stack .wr-in-strip .wr-chbars { display: none !important; }
+#routerStage .wr-grid-stack .wr-in-meter { display: flex; justify-content: center; align-items: center; line-height: 0; height: calc(var(--wr-row) - 16px); overflow: hidden; }
+#routerStage .wr-grid-stack .wr-in-meter > * { height: 100%; margin: 0 !important; padding: 0 !important; }
+#routerStage .wr-grid-stack .wr-in-meter :is(.wr-theme-meter-svg, svg) { height: calc(var(--wr-row) - 16px) !important; max-height: calc(var(--wr-row) - 16px) !important; width: auto !important; max-width: 100% !important; }
+/* the output modules' VUs at the head and foot are as tall in every theme (MXL's square meters were 2.5×) */
+#routerStage .wr-grid > :is(thead, tfoot) .wr-theme-meter-svg { height: 63px !important; max-height: 63px !important; width: auto !important; max-width: 100% !important; }
