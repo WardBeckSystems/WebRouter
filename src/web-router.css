@@ -845,8 +845,10 @@ body .wr-rack .wr-grid .wr-strip.selected { background: rgba(249, 115, 22, 0.12)
 .wr-rx-addr { opacity: 0.75; }
 .wr-hw-card { margin-top: 0; }
 
-/* Only a possible route is a button; without the TAP the router is the tab and the sound card */
-.wr-matrix-btn.wr-na { visibility: hidden; pointer-events: none; }
+/* Every crosspoint has its button; one that cannot be made is a ghost (user, 2026-12-04: "each of these should
+   have a cross point; if it is impossible it should be a ghost"). Without the TAP the router is the tab and the sound card. */
+html body .wr-matrix-btn.wr-na { pointer-events: none; opacity: 0.22; background: transparent !important; border-style: dashed !important; box-shadow: none !important; }
+html body .wr-matrix-btn.wr-na .wr-matrix-led { visibility: hidden; }
 .wr-tap-off .wr-tap-only { display: none; }
 
 /* Hardware grid: pinned left at fixed, tight widths like the router */
@@ -1228,3 +1230,20 @@ html body .wr-matrix-btn.connected.wr-signal.wr-signal .wr-matrix-led.wr-matrix-
 .wr-chbars[hidden] { display: none; }
 .wr-chbars > i { flex: 1 1 0; min-width: 1px; height: 100%; position: relative; background: #17191c; --h: 0%; }
 .wr-chbars > i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h); background: #22c55e; }
+
+/* The inputs on two modules (user, 2026-12-04: "names on one module and meters on another fanning out"):
+   the names module (name, picker, channel bars) and beside it the meters module, a meter per input row. */
+html body .wr-grid .wr-in-strip.wr-in-strip { grid-template-columns: minmax(0, 1fr); }
+html body #routerStage .wr-grid col.wr-col-inm,
+html body #routerStage .wr-grid > * > tr > .wr-grid-inm { width: 175px !important; min-width: 175px !important; max-width: 175px !important; }
+html body .wr-grid .wr-grid-inm { padding: 1px 8px !important; text-align: center; vertical-align: middle; }
+/* the meter as wide as the old one beside the name, so the rows stay as tall as they were */
+.wr-grid .wr-in-meter { cursor: pointer; border: 1px solid transparent; border-radius: 4px; padding: 1px; width: 112px; margin: 0 auto; }
+.wr-grid .wr-in-meter .wr-theme-meters-wrap { margin: 0; }
+.wr-grid .wr-in-meter.selected { border-color: #f97316; background: rgba(249, 115, 22, 0.12); box-shadow: 0 0 10px rgba(249, 115, 22, 0.25); }
+
+/* A module's two columns of crosspoints stagger: the left 5 px up, the right 5 px down (user, 2026-12-04) */
+.wr-grid > tbody > tr > .wr-pa .wr-matrix-btn { translate: 0 -5px; }
+.wr-grid > tbody > tr > .wr-pb .wr-matrix-btn { translate: 0 5px; }
+/* a square meter (the MXL theme's) keeps the rows as short as the wide one: capped, centred in its width */
+html body .wr-grid .wr-in-meter .wr-theme-meter-svg { max-height: 48px; }
