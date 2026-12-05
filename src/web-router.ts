@@ -30,6 +30,7 @@ import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair
 import { HwOutputs } from './hw-outputs';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
+import { shownFrames, shownEvery, isShown } from '../../src/modules/visible-loop';
 import type { RouterLink } from './types';
 
 export const INPUTS: RouterChannel[] = [
@@ -656,14 +657,11 @@ export class WebRouter {
     // The channel meters beside the eye: the host builds them and hands back a per-frame update
     if (meters) {
       const ticks = [...el.querySelectorAll<HTMLElement>('[data-rx-meters]')].map((h) => meters(h, h.dataset.rxMeters!));
-      const frame = () => { if (el.offsetParent !== null) ticks.forEach((t) => t()); requestAnimationFrame(frame); };
-      requestAnimationFrame(frame);
+      // lazy: a frame loop only while the receivers are on screen
+      shownFrames(el, () => ticks.forEach((t) => t()));
     }
     if (drawEye) {
-      window.setInterval(() => {
-        if (el.offsetParent === null) return;
-        el.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((cv) => drawEye(cv, cv.dataset.rxEye!));
-      }, 100);
+      shownEvery(el, 100, () => el.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((cv) => drawEye(cv, cv.dataset.rxEye!)));
     }
     this.rxKey = '';
     this.renderRx();
@@ -2223,7 +2221,7 @@ export class WebRouter {
 
   /** Per-frame hook: move needles from the host's live levels. */
   render(levels?: WebRouterLevels | null): void {
-    if (!this.built || !this.container.isConnected || this.container.offsetParent === null) return;
+    if (!this.built || !isShown(this.container)) return; // lazy: the needles move only while the router is on screen
     // The host's meter is built after the router: once it exists, redraw the strips with it.
     if (this.meterArt && this.artTries++ % 30 === 0) {
       if (!this.art) {

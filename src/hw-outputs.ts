@@ -8,6 +8,7 @@
  */
 
 import type { ApiTarget } from '../../src/app/api-hover';
+import { shownEvery, putVar } from '../../src/modules/visible-loop';
 
 interface HwOutput { name: string; label: string; card?: string; card_name?: string; state: string; virtual: boolean; default: boolean }
 interface HwSource { name: string; label: string; tag?: string; card?: string; card_name?: string; detail?: string; kind: 'out' | 'bus' | 'input' }
@@ -33,22 +34,21 @@ function cardName(o: HwOutput | HwSource, all: (HwOutput | HwSource)[]): string 
 export class HwOutputs {
   private status: HwStatus | null = null;
   private key = '';
-  private timer: number | undefined;
+  /** lazy: the poll and the meters run only while on screen (these stop them) */
+  private stops: Array<() => void> = [];
   private busy = false;
-
-  private meterTimer: number | undefined;
 
   /** levelOf("HW 1") → [L, R] in VU dB (0 VU = −18 dBFS): the router's own HW 1 / HW 2 meters. */
   constructor(private el: HTMLElement, private daemonUrl: string, private levelOf?: (tag: string) => [number, number] | null) {}
 
   /** HW 1 / HW 2 rows carry a small meter pair, fed from the router's output meters. */
   private meterTick(): void {
-    if (!this.levelOf || this.el.offsetParent === null) return;
+    if (!this.levelOf) return;
     this.el.querySelectorAll<HTMLElement>('[data-hw-bar]').forEach((bar) => {
       const db = this.levelOf!(bar.dataset.hwBar!);
       bar.querySelectorAll<HTMLElement>('i').forEach((seg, c) => {
         const v = db ? db[c] : -60;
-        seg.style.width = `${Math.max(0, Math.min(100, ((v + 40) / 43) * 100))}%`; // −40 … +3 VU
+        putVar(seg, 'width', `${+Math.max(0, Math.min(100, ((v + 40) / 43) * 100)).toFixed(1)}%`); // −40 … +3 VU
         seg.classList.toggle('hot', v > 0);
       });
     });
@@ -60,14 +60,12 @@ export class HwOutputs {
       if (b) this.toggle(b.dataset.hwSrc!, b.dataset.hwSink!, !b.classList.contains('connected'));
     });
     // Poll only while the router is on screen (the grid itself is hidden until it has content)
-    const poll = () => { if ((this.el.parentElement as HTMLElement | null)?.offsetParent !== null) this.load(); };
-    poll();
-    this.timer = window.setInterval(poll, 2500);
-    this.meterTimer = window.setInterval(() => this.meterTick(), 33);
+    this.stops.push(shownEvery(this.el.parentElement ?? this.el, 2500, () => this.load()));
+    this.stops.push(shownEvery(this.el, 33, () => this.meterTick()));
     return this;
   }
 
-  destroy(): void { clearInterval(this.timer); clearInterval(this.meterTimer); }
+  destroy(): void { this.stops.forEach((stop) => stop()); this.stops = []; }
 
   /** A crosspoint as the TAP takes it (POST /api/hw), for the card a resting pointer opens (the router registers it). */
   apiOf(el: Element): ApiTarget | null {
