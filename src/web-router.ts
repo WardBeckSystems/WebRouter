@@ -180,7 +180,8 @@ export const OUTPUTS: RouterChannel[] = [
 const SHORT_OUT = ['Input 1', 'Input 2', 'Input 3', 'Input 4', 'Speakers', 'Cue/HP', 'Repeater', '1 kHz', '400 Hz', 'Bit Spitter', 'Network out', 'MoIP out'];
 
 /** The MXL flow each transmitter column writes (MXL 3 follows its 400 / 100 Hz switch). */
-const MXL_FLOW: Record<number, string> = {
+/** Each transmitter column's MXL flow (exported: other racks offer the router's outputs by these names). */
+export const MXL_FLOW: Record<number, string> = {
   6: 'wbs-flow-master-stereo',
   7: 'wbs-flow-ref-tone',
   8: 'wbs-flow-ref-tone-low', // 400 or 100 Hz (its switch)
