@@ -28,6 +28,7 @@ import {
 } from './types';
 import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair, vuDbToAngle, artTemplate, type MeterArt } from './vu-meter';
 import { HwOutputs } from './hw-outputs';
+import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import type { RouterLink } from './types';
 
@@ -190,6 +191,9 @@ const MXL_FLOW: Record<number, string> = {
 
 /** Column indices with special meaning. */
 const METERS = 4; // columns 0-3: Meter Input 1-4
+/** A name's screen: 16 characters (a longer one scrolls when its strip is selected); a channel's, 6. */
+const NAME_COLS = 16;
+const CH_COLS = 6;
 const OUT_SPEAKERS = 4;
 const OUT_CUE = 5;
 /** The grid's columns: the Speakers (HW 1) and Cue/HP (HW 2) are chosen on their M475As now (user,
@@ -292,7 +296,7 @@ export class WebRouter {
   private rxAll(): RxStream[] { return [...this.rxStreams, ...this.rxMxl]; }
   /** What each receiver row is set to (stream id) and the TAP's word on it. */
   rxChoice: Record<number, string> = {};
-  rxStatus: Record<number, { active: boolean; kind?: string; status?: string; error?: string | null; hint?: string | null; source?: string; ref?: string; channels?: number }> = {};
+  rxStatus: Record<number, { active: boolean; kind?: string; status?: string; error?: string | null; hint?: string | null; source?: string; ref?: string; channels?: number; labels?: string[] }> = {};
   /** AMS-81 fold-down per receiver slot, and which rows show their preset's mix grid */
   private ams81: Record<string, Ams81> = {};
   /** Where a switched-off channel's fader and pan were (slot|preset|ch), so CH ON brings it back as it was */
@@ -395,6 +399,7 @@ export class WebRouter {
   /** Render the router into its container and wire events. */
   mount(): this {
     this.container.innerHTML = this.renderHtml();
+    this.dotNames(this.container);
     const q = (sel: string) => this.container.querySelector(sel) as Element;
     this.needles = {
       inL: INPUTS.map((_, i) => q(`#wrInNeedleL${i}`)),
@@ -882,7 +887,7 @@ export class WebRouter {
             const st = d?.[rx.slot];
             const pt = st?.point;
             const ref = pt?.ref == null ? undefined : pt.kind === 'mxl' ? `mxl:${pt.ref}` : String(pt.ref);
-            this.rxStatus[+row] = { active: !!st?.active, kind: pt?.kind, status: pt?.status, error: pt?.error, hint: pt?.hint, source: pt?.source, ref, channels: typeof pt?.channel_count === 'number' ? pt.channel_count : undefined };
+            this.rxStatus[+row] = { active: !!st?.active, kind: pt?.kind, status: pt?.status, error: pt?.error, hint: pt?.hint, source: pt?.source, ref, channels: typeof pt?.channel_count === 'number' ? pt.channel_count : undefined, labels: Array.isArray(pt?.channel_labels) ? pt.channel_labels.map(String) : undefined };
             if (st?.active && ref && !this.rxChoice[+row]) this.rxChoice[+row] = ref;
             // Always listening: a chosen stream the TAP is not receiving (restart, reload) is started
             if (!st?.active && this.rxChoice[+row] && Date.now() - (this.rxStartedAt[+row] ?? 0) > 10000) {
@@ -904,6 +909,11 @@ export class WebRouter {
     poll();
     pollRx();
     this.daemonTimer = window.setInterval(() => { poll(); if (this.container.offsetParent !== null || this.rxEl?.offsetParent) pollRx(); else if (++this.rxIdle % 7 === 0) pollRx(); }, 1500);
+  }
+
+  /** The router's names on red dot-matrix screens (user, 2026-12-04: "red DOT MATRIX … 16 chars"). */
+  private dotNames(root: ParentNode): void {
+    root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((el) => setDotName(el, el.textContent ?? '', NAME_COLS));
   }
 
   // ───────────────────────────── markup ─────────────────────────────
@@ -1094,7 +1104,7 @@ export class WebRouter {
         this.pod33LowHz = this.pod33LowHz === 400 ? 100 : 400;
         this.post('/api/mxl/low_tone', { hz: this.pod33LowHz }); // the TAP's MXL67-3 flow follows
         const el = root.querySelector('#wrLowHz');
-        if (el) el.textContent = `${this.pod33LowHz} Hz`;
+        setDotName(el, `${this.pod33LowHz} Hz`, NAME_COLS);
         this.syncTxNames();
         return;
       }
@@ -1528,6 +1538,12 @@ export class WebRouter {
       const sel = amsSel(a?.select ?? '');
       const st = this.rxStatus[idx];
       const chs = st?.active && st.channels ? st.channels : 8;
+      // each channel's name on its screen (user, 2026-12-04: "red dot matrix channel name … changes as needed"): the
+      // stream's own labels when the TAP has them, else the speakers of a 5.1 / 7.1, else CH n
+      grid.querySelectorAll<HTMLElement>('[data-mix-ch]').forEach((strip) => {
+        const c = +strip.dataset.mixCh! - 1;
+        setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CH_COLS);
+      });
       row.querySelectorAll<HTMLButtonElement>('[data-ams-sel]').forEach((b) => {
         const v = b.dataset.amsSel!;
         const pair = AMS_PAIRS.indexOf(v);
@@ -1620,7 +1636,8 @@ export class WebRouter {
         // a fault on the router row (user, 2026-12-04: "the row goes red"): the whole input row turns red, its info
         // stays the flow's name and the TAP's message is the tooltip, not a paragraph down the input column
         const err = !!st?.error;
-        info.textContent = inTab ? state : (stream?.name ?? cur) || 'no flow · receivers tab';
+        const said = inTab ? state : (stream?.name ?? cur) || 'no flow';
+        if (inTab) info.textContent = said; else setDotName(info, said, NAME_COLS);
         info.classList.toggle('wr-rx-error', err && inTab);
         if (!inTab) {
           info.closest('tr')?.classList.toggle('wr-row-fault', err);
@@ -2042,7 +2059,7 @@ export class WebRouter {
       const kind = !t ? 'Browser Tab' : t.surface === 'browser' ? 'Tab' : t.surface === 'window' ? 'Window' : 'Screen';
       const name = t ? `${kind}: ${t.title}` : 'Browser Tab';
       const nameEl = this.container.querySelector('#wrInName' + IN_TAB);
-      if (nameEl) nameEl.textContent = name;
+      setDotName(nameEl, name, NAME_COLS);
       const row = this.container.querySelector('#wrRowName' + IN_TAB);
       if (row) { row.textContent = `${IN_TAB + 1}: ${name.length > 30 ? name.slice(0, 29) + '…' : name}`; (row as HTMLElement).title = t ? this.tabTooltip(t) : ''; }
       const strip = this.container.querySelector<HTMLElement>('#wrInStrip' + IN_TAB);
