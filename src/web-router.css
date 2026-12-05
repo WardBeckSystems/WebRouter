@@ -1273,3 +1273,22 @@ html body #routerStage .wr-grid > tbody > tr > .wr-grid-stack { height: var(--wr
 #routerStage .wr-grid-stack .wr-in-meter :is(.wr-theme-meter-svg, svg) { height: calc(var(--wr-row) - 16px) !important; max-height: calc(var(--wr-row) - 16px) !important; width: auto !important; max-width: 100% !important; }
 /* the output modules' VUs at the head and foot are as tall in every theme (MXL's square meters were 2.5×) */
 #routerStage .wr-grid > :is(thead, tfoot) .wr-theme-meter-svg { height: 63px !important; max-height: 63px !important; width: auto !important; max-width: 100% !important; }
+
+/* The M498 is two modules (user, 2026-12-04: "the M498 should be two modules... meters evenly spaced … then DOT matrix
+   two line to describe each source"): the screens module, each input on a two-line red dot-matrix screen (its name,
+   then what feeds it), and the meters module, one VU per row, a row apart, as tall as the row allows. Each module as wide
+   as an output module (two key columns). */
+html body #routerStage .wr-grid col:is(.wr-col-inn, .wr-col-inm),
+html body #routerStage .wr-grid > * > tr > :is(.wr-grid-inn, .wr-grid-inm) { width: 172px !important; min-width: 172px !important; max-width: 172px !important; }
+html body .wr-grid .wr-grid-inn { padding: 1px 8px !important; text-align: center; vertical-align: middle; }
+html body #routerStage .wr-grid > tbody > tr > .wr-grid-two { height: var(--wr-row); padding: 0 8px !important; vertical-align: middle; overflow: hidden; }
+#routerStage .wr-grid-two .wr-in-strip { display: flex; flex-direction: column; justify-content: center; gap: 2px; margin: 0; padding: 2px 3px; background: #0b0c0e; border: 1px solid #000; border-radius: 2px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8); }
+#routerStage .wr-grid-two .wr-in-strip .wr-strip-top { display: block; line-height: 0; }
+#routerStage .wr-grid-two .wr-in-strip :is(.wr-strip-name, .wr-in-what, .wr-what-dm) { display: block; width: 100%; height: auto; aspect-ratio: 100.4 / 7.6; max-width: 100%; box-sizing: border-box; font-size: 0; line-height: 0; padding: 0; background: none; border: 0; text-decoration: none; }
+#routerStage .wr-grid-two .wr-in-what { position: relative; }
+/* the soundcard's device picker lies over its second line, unseen: the screen shows the choice */
+#routerStage .wr-grid-two .wr-in-what > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+#routerStage .wr-grid-two .wr-in-strip .wr-chbars, #routerStage .wr-grid-two .wr-in-strip .wr-strip-tag { display: none !important; }
+#routerStage .wr-grid-two .wr-in-meter { display: flex; justify-content: center; align-items: center; line-height: 0; height: calc(var(--wr-row) - 4px); overflow: hidden; }
+#routerStage .wr-grid-two .wr-in-meter > * { height: 100%; margin: 0 !important; padding: 0 !important; }
+#routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) { height: calc(var(--wr-row) - 4px) !important; max-height: calc(var(--wr-row) - 4px) !important; width: auto !important; max-width: 100% !important; }

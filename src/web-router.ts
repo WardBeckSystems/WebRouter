@@ -908,12 +908,33 @@ export class WebRouter {
     };
     poll();
     pollRx();
-    this.daemonTimer = window.setInterval(() => { poll(); if (this.container.offsetParent !== null || this.rxEl?.offsetParent) pollRx(); else if (++this.rxIdle % 7 === 0) pollRx(); }, 1500);
+    this.daemonTimer = window.setInterval(() => { poll(); if (this.container.offsetParent !== null) this.renderWhat(); if (this.container.offsetParent !== null || this.rxEl?.offsetParent) pollRx(); else if (++this.rxIdle % 7 === 0) pollRx(); }, 1500);
   }
 
   /** The router's names on red dot-matrix screens (user, 2026-12-04: "red DOT MATRIX … 16 chars"). */
   private dotNames(root: ParentNode): void {
     root.querySelectorAll<HTMLElement>('.wr-grid .wr-strip-name').forEach((el) => setDotName(el, el.textContent ?? '', NAME_COLS));
+    this.renderWhat();
+  }
+
+  /** Line 2 of an input's screen: what feeds it, without its name again (the receivers' is their stream, set by renderRx). */
+  private renderWhat(): void {
+    INPUTS.forEach((_, r) => {
+      if (isRxRow(r)) return;
+      if (r === IN_TAB) { this.setWhat(r, this.tabInfo?.title || 'nothing shared'); return; }
+      const what = this.sourceName(r);
+      const name = INPUTS[r].name;
+      this.setWhat(r, r === IN_SOUNDCARD && what === name ? 'Default input' : what.startsWith(name) ? what.slice(name.length).trim() || '—' : what);
+    });
+  }
+
+  /** Put `text` on input `row`'s second line (a soundcard's picker stays over it, invisible, to choose the device). */
+  private setWhat(row: number, text: string): void {
+    const el = this.container.querySelector<HTMLElement>('#wrInWhat' + row);
+    if (!el) return;
+    let scr = el.querySelector<HTMLElement>(':scope > .wr-what-dm');
+    if (!scr) { scr = document.createElement('span'); scr.className = 'wr-what-dm'; el.prepend(scr); }
+    setDotName(scr, text, NAME_COLS);
   }
 
   // ───────────────────────────── markup ─────────────────────────────
@@ -925,26 +946,28 @@ export class WebRouter {
           <div class="wr-wire-wrap">
           <svg class="wr-wires" aria-hidden="true"></svg>
           <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix: inputs down, outputs across">
-            <colgroup><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>
+            <colgroup><col class="wr-col-inn"><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>
             <thead>
-              <!-- Only modules: the inputs' module, each input's name stacked on its meter (user, 2026-12-04: "what a bad use
-                   of space … stack them in the routing"), then a module per two outputs (WBS · screw, screw at the foot) -->
+              <!-- Only modules: the M498 is two modules (user, 2026-12-04: "the M498 should be two modules... meters evenly
+                   spaced … then DOT matrix two line to describe each source"): a two-line red screen per input, then its
+                   meters a row apart; then a module per two outputs (WBS · screw, screw at the foot) -->
               <tr class="wr-mod-top" aria-hidden="true">
-                <th class="wr-grid-inm"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>M498</span></div></th>
+                <th class="wr-grid-inn"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>M498</span></div></th>
+                <th class="wr-grid-inm"><i class="dv-screw"></i></th>
                 ${GRID_PAIRS.map(([a]) => `<th colspan="2" class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></th>`).join('')}
               </tr>
               <tr>
-              <th class="wr-grid-corner wr-grid-inm" aria-label="Inputs down, outputs across"></th>
+              <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
               ${GRID_PAIRS.map(([a]) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
             </tr></thead>
             <tbody>${INPUTS.map((c, r) => this.renderInputRow(c, r)).join('')}</tbody>
             <tfoot>
               <tr class="wr-pair-foot">
-                <td class="wr-grid-inm"></td>
+                <td class="wr-grid-inn"></td><td class="wr-grid-inm"></td>
                 ${GRID_PAIRS.map(([, b]) => (b < 0 ? `<td colspan="2" class="wr-pair"></td>` : this.renderOutputCell(OUTPUTS[b], b, 'td'))).join('')}
               </tr>
               <tr class="wr-mod-foot" aria-hidden="true">
-              <td class="wr-grid-inm"><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td>
+              <td class="wr-grid-inn"><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td><td class="wr-grid-inm"><i class="dv-screw"></i></td>
               ${GRID_PAIRS.map(([a]) => `<td colspan="2" class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></td>`).join('')}
             </tr></tfoot>
           </table>
@@ -968,19 +991,21 @@ export class WebRouter {
         </button>
       </td>`).join('');
     return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
-      <th class="wr-grid-inm wr-grid-stack" scope="row">
+      <th class="wr-grid-inn wr-grid-two" scope="row">
         <div class="wr-strip wr-in-strip" id="wrInStrip${idx}" data-in-idx="${idx}" title="${c.name} — ${c.sub}\nAlways listening: its meter shows the source. Click to play it.">
           <div class="wr-strip-top">
             ${this.art ? '' : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`}
             <span class="wr-strip-name" id="wrInName${idx}">${c.name}</span>
           </div>
-          ${idx === IN_SOUNDCARD ? `<select class="wr-rx-pick" data-sc-pick aria-label="${c.name} device"><option value="">Default input</option></select>` : ''}
-          ${isRxRow(idx) ? `<div class="wr-strip-info wr-rx-info wr-rx-open" data-rx-info="${idx}" data-rx-open="1" role="link" title="Choose the stream in the Receivers tab"></div>` : ''}
+          <!-- line 2: what feeds it (the device, the tab, the tone, the pattern, the stream) -->
+          ${isRxRow(idx)
+            ? `<div class="wr-strip-info wr-rx-info wr-rx-open wr-in-what" data-rx-info="${idx}" data-rx-open="1" role="link" title="Choose the stream in the Receivers tab"></div>`
+            : `<div class="wr-in-what" id="wrInWhat${idx}">${idx === IN_SOUNDCARD ? `<select class="wr-rx-pick" data-sc-pick aria-label="${c.name} device"><option value="">Default input</option></select>` : ''}</div>`}
           <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
           ${this.art ? `<span class="wr-strip-tag wr-pill-${c.pill}" hidden></span>` : ''}
         </div>
-        <div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${this.meterPair('wrIn', idx)}</div>
-      </th>${cells}</tr>`;
+      </th>
+      <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${this.meterPair('wrIn', idx)}</div></td>${cells}</tr>`;
   }
 
   /** An output's name, beside its meter's tag (the 400 Hz one switches 400 / 100 Hz, an MXL one opens its flow). */
@@ -1082,7 +1107,7 @@ export class WebRouter {
     root.addEventListener('change', (e) => {
       const t = e.target as HTMLSelectElement;
       if (t.dataset?.rxPick !== undefined) this.setReceiver(+t.dataset.rxPick, t.value);
-      if (t.dataset?.scPick !== undefined) this.setSoundCard(t.value);
+      if (t.dataset?.scPick !== undefined) { this.setSoundCard(t.value); this.renderWhat(); }
     });
     root.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
@@ -2062,8 +2087,7 @@ export class WebRouter {
       this.tabPeak = -120;
       const kind = !t ? 'Browser Tab' : t.surface === 'browser' ? 'Tab' : t.surface === 'window' ? 'Window' : 'Screen';
       const name = t ? `${kind}: ${t.title}` : 'Browser Tab';
-      const nameEl = this.container.querySelector('#wrInName' + IN_TAB);
-      setDotName(nameEl, name, NAME_COLS);
+      this.setWhat(IN_TAB, t ? t.title : 'nothing shared');
       const row = this.container.querySelector('#wrRowName' + IN_TAB);
       if (row) { row.textContent = `${IN_TAB + 1}: ${name.length > 30 ? name.slice(0, 29) + '…' : name}`; (row as HTMLElement).title = t ? this.tabTooltip(t) : ''; }
       const strip = this.container.querySelector<HTMLElement>('#wrInStrip' + IN_TAB);
