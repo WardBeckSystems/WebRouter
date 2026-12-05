@@ -1191,6 +1191,18 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 .wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch { flex: 1 1 0; min-width: 0; }
 .wr-rx-pair .wr-ams-mod .wr-mix-meter { margin-left: -14px; position: relative; }
 .wr-rx-pair .wr-ams-mod .wr-mix-fm { position: relative; left: 2px; }
+/* the channels' labels (user, 2026-12-05: "this is a label it should be larger 8 chars and yellow"): yellow, 8
+   characters, each the module's whole width, the pair's two one over the other at the foot over its name (1/2);
+   half a module each would only be smaller. The strips stop above them. */
+.wr-rx-pair .wr-ams-mod .wr-ams-strips { padding-bottom: 68px; }
+.wr-rx-pair .wr-ams-mod .wr-mix-n.dm-name { position: absolute; left: 8px; right: 8px; width: auto; max-width: none; order: 0; }
+.wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:first-child .wr-mix-n { bottom: 68px; }
+.wr-rx-pair .wr-ams-mod .wr-ams-strips > .wr-mix-ch:last-child .wr-mix-n { bottom: 37px; }
+.wr-rx-pair .wr-ams-mod .wr-chon { flex: none; }
+/* the fader 68 px shorter for them: 472 px drawn (k = (472/750) / (64/159) = 1.5636) */
+.wr-rx-pair .wr-ams-mod .wr-pg { height: 472px !important; }
+.routing-unit .wr-rx-pair.wbs-bay .wr-ams-grid { --ams-pg-h: 472px; }
+.wr-rx-pair .wr-ams-mod .wr-pg-plate :is(text, circle) { transform: scaleY(0.6396); }
 
 /* Two outputs to a module (user, 2026-12-03: "MTR 2's VU at the bottom and its row of buttons right beside
    row one's"): the module is one 175 px panel; its two crosspoint columns are half each, the trim on the

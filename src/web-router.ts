@@ -197,7 +197,8 @@ const METERS = 4; // columns 0-3: Meter Input 1-4
 const NAME_COLS = 16;
 /** the M498's screens: fewer, bigger characters (user, 2026-12-05: "I want the text larger and easier to read"); longer scrolls */
 const FAN_COLS = 12;
-const CH_COLS = 6;
+/** a channel's label: 8 characters, yellow (user, 2026-12-05: "this is a label it should be larger 8 chars and yellow") */
+const CH_COLS = 8;
 const OUT_SPEAKERS = 4;
 const OUT_CUE = 5;
 /** The grid's columns: the Speakers (HW 1) and Cue/HP (HW 2) are chosen on their M475As now (user,
@@ -1570,7 +1571,7 @@ export class WebRouter {
       // stream's own labels when the TAP has them, else the speakers of a 5.1 / 7.1, else CH n
       grid.querySelectorAll<HTMLElement>('[data-mix-ch]').forEach((strip) => {
         const c = +strip.dataset.mixCh! - 1;
-        setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CH_COLS);
+        setDotName(strip.querySelector('.wr-mix-n'), (c < chs && (st?.labels?.[c] || SPEAKERS[chs]?.[c])) || `CH ${c + 1}`, CH_COLS, 'yellow');
       });
       row.querySelectorAll<HTMLButtonElement>('[data-ams-sel]').forEach((b) => {
         const v = b.dataset.amsSel!;
