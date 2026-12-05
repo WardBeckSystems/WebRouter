@@ -1292,3 +1292,7 @@ html body #routerStage .wr-grid > tbody > tr > .wr-grid-two { height: var(--wr-r
 #routerStage .wr-grid-two .wr-in-meter { display: flex; justify-content: center; align-items: center; line-height: 0; height: calc(var(--wr-row) - 4px); overflow: hidden; }
 #routerStage .wr-grid-two .wr-in-meter > * { height: 100%; margin: 0 !important; padding: 0 !important; }
 #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) { height: calc(var(--wr-row) - 4px) !important; max-height: calc(var(--wr-row) - 4px) !important; width: auto !important; max-width: 100% !important; }
+/* the screens fanned out (user, 2026-12-04: "fan these so there is a space between the things"): each line is sized
+   by the row's height, not the module's width, so a screen stands a gap clear of the next */
+#routerStage .wr-grid-two .wr-in-strip { width: fit-content; max-width: 100%; margin: 0 auto; box-sizing: border-box; }
+#routerStage .wr-grid-two .wr-in-strip :is(.wr-strip-name, .wr-in-what, .wr-what-dm) { height: min(calc((var(--wr-row) - 12px) / 2), 12px); width: auto; }
