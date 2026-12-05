@@ -28,7 +28,7 @@ import {
 } from './types';
 import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair, vuDbToAngle, artTemplate, type MeterArt } from './vu-meter';
 import { HwOutputs } from './hw-outputs';
-import { setDotName } from '../../src/views/xtm/lib/dot-name';
+import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { shownFrames, shownEvery, isShown } from '../../src/modules/visible-loop';
 import type { RouterLink } from './types';
@@ -1663,7 +1663,10 @@ export class WebRouter {
         // stays the flow's name and the TAP's message is the tooltip, not a paragraph down the input column
         const err = !!st?.error;
         const said = inTab ? state : (stream?.name ?? cur) || 'no flow';
-        if (inTab) info.textContent = said; else setDotName(info, said, NAME_COLS);
+        // Receivers tab: a fault is no paragraph but the screen, two lines of big yellow, blinking (setDotAlarm)
+        if (inTab && err) setDotAlarm(info, st!.error!);
+        else if (inTab) { clearDotAlarm(info); info.textContent = said; }
+        else setDotName(info, said, NAME_COLS);
         info.classList.toggle('wr-rx-error', err && inTab);
         if (!inTab) {
           info.closest('tr')?.classList.toggle('wr-row-fault', err);
