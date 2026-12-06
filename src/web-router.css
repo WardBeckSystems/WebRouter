@@ -1323,16 +1323,13 @@ html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { overflow: visibl
 .wr-fan.live { opacity: 0.9; }
 
 /* ───── RX-8 (rx8.ts): eight receivers, first in the receivers tab ─────
-   On top the eight fold-downs' stereo bars (micro POD-22, L R, pairs as a set), under them a line per receiver:
-   its red dot-matrix picker and its key (lit = on an AMS-81). One module, the bay's height; no lettering at the foot. */
+   A line per receiver: its red picker (the stream, by its received name), under it the yellow alias (8 characters,
+   the dot keyboard). One module, the lines spread down the bay; no lettering at the foot. */
 .wr-rx-pair.wbs-bay .wr-rx8-card { display: contents; }
-.wr-rx-pair.wbs-bay .wbs-mod.wr-rx8 { flex: none; display: flex; flex-direction: column; gap: 6px; }
-.wr-rx8-meters { flex: 1 1 0; min-height: 60px; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0 3px; }
-.wr-rx8-vu { display: flex; justify-content: center; gap: 1px; min-width: 0; height: 100%; }
-.wr-rx8-vu:nth-child(2n) { margin-right: 4px; } /* pairs as a set: 1 2 · 3 4 · 5 6 · 7 8 */
-.wr-rx8-vu .wr-mix-meter { --pg-h: 64px; flex: 1 1 0; height: 100%; min-width: 0; justify-content: center; }
-.wr-rx8-vu .wr-mix-meter svg { height: calc(100% - 4px); width: auto; max-width: 100%; padding: 1px; }
-.wr-rx8-lines { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) calc(var(--wbs-row, 22px) * 1.4); grid-auto-rows: var(--wbs-row, 22px); gap: 2px 4px; align-items: center; }
-.wr-rx8-line { display: contents; }
+.wr-rx-pair.wbs-bay .wbs-mod.wr-rx8 { flex: none; display: flex; flex-direction: column; }
+.wr-rx8-lines { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; gap: 4px; min-height: 0; }
+.wr-rx8-line { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wr-rx8-line .dm-select { min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
-.wr-rx8-line .wbs-key { height: var(--wbs-key, 17px); }
+.wr-rx8-alias { display: block; height: calc(var(--wbs-row, 22px) + 2px); cursor: text; min-width: 0; }
+/* The Network / MoIP AMS-81 modules: the scope under the preset keys, the text stuck to the foot over the pair keys */
+.wr-rx-pair.wbs-bay .wr-rx-left .wr-rx-body { margin-top: auto; width: 100%; }

@@ -1,8 +1,8 @@
 /*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
 /**
  * A receiver (CH 8 Network, CH 9 MoIP) in the receivers tab: its module, the AMS-81 presets on top, its
- * name, its eye and the AMS-81 pair keys. What it receives is put on it by a key of the RX-8 (rx8.ts; its red
- * pickers offer announced sessions, every MXL audio flow, an address : port or a pasted SDP). The router keeps what each one listens to and calls these.
+ * eye, then (stuck to the foot) its name, the picker of the RX-8's lines (by their aliases; the RX-8, rx8.ts, picks
+ * the streams) and what the TAP says, then the AMS-81 pair keys. The router keeps what each one listens to and calls these.
  */
 
 import { INPUTS, RECEIVERS } from './kit';
@@ -23,13 +23,15 @@ export function rxModule(idx: number, eye: boolean): string {
   return `<div class="wr-rx-top"><div class="wr-rx-left wbs-mod">
         <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div>
         <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"${v === 'LoRo' ? '' : ` title="Preset ${v}: tap to recall, hold to store the stream, faders, CH ONs and pans"`}><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
+        ${eye ? `<span class="wr-rx-screen"><canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas></span>` : ''}
+        <!-- the text sticks to the foot, over the pair keys, the scope under the preset keys (user, 2026-12-06: "the text can be sticky south") -->
         <div class="wr-rx-body">
           <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
-          <!-- no stream picker: the RX-8's keys put a receiver here (user, 2026-12-06: "the selection of the input on the AMS8 can go") -->
+          <!-- the picker lists the RX-8's eight lines by their aliases (user, 2026-12-06: "r8 is just selectors and renamers") -->
+          <select class="wr-rx-pick" data-rx-pick="${idx}" aria-label="${c.name}: which RX-8 receiver"><option value="">—</option></select>
           <div class="wr-rx-addr" data-rx-addr="${idx}"></div>
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
-        ${eye ? `<span class="wr-rx-screen"><canvas class="wr-rx-eye wbs-radar" width="180" height="180" data-rx-eye="${RECEIVERS[idx].rx}" aria-label="${c.name} ring"></canvas></span>` : ''}
         <!-- the AMS-81 pair keys, one row under the eye (user, 2026-12-03), not at the foot of each pair -->
         <div class="wr-ams-btns wr-ams-top wr-ams-pairkeys" role="group" aria-label="${c.name} AMS-81 pairs">${AMS_PAIRS.map((v) => `<button type="button" class="wr-ams-btn" data-ams-sel="${v}" aria-pressed="false"><span>${v}</span></button>`).join('')}</div>
         </div></div>`;

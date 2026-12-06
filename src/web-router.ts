@@ -115,6 +115,8 @@ export class WebRouter {
   /** The point on the meters (GET /api/testpoint), as `kind|ref`. */
   private meterPoint = '';
   private rxAll(): RxStream[] { return [...this.rxStreams, ...this.rxMxl]; }
+  /** A stream's name: its RX-8 alias (user, 2026-12-06: "receive name, then new alias"), else the name it came with */
+  private rxName(ref: string): string | undefined { return this.rx8?.aliasOf(ref) || this.rxAll().find((s) => s.id === ref)?.name; }
   /** What each receiver row is set to (stream id) and the TAP's word on it. */
   rxChoice: Record<number, string> = {};
   rxStatus: Record<number, { active: boolean; kind?: string; status?: string; error?: string | null; hint?: string | null; source?: string; ref?: string; channels?: number; labels?: string[] }> = {};
@@ -300,16 +302,15 @@ export class WebRouter {
       </section>`;
     }).join('<i class="wbs-spacer" aria-hidden="true"></i>');
     // Only modules (docs/MODULE-CONTRACT.md): the RX-8 first (slot 1), then each receiver its stream module, its AMS-81 meters, its mixer
-    const rx8 = `<section class="wr-grid-card wr-rx8-card" aria-label="RX-8">${rx8Module(!!meters)}</section><i class="wbs-spacer" aria-hidden="true"></i>`;
+    const rx8 = `<section class="wr-grid-card wr-rx8-card" aria-label="RX-8">${rx8Module()}</section><i class="wbs-spacer" aria-hidden="true"></i>`;
     el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the flow each one listens to">${rx8}${rows}</div>`;
     this.rx8 = new Rx8(el.querySelector<HTMLElement>('.wr-rx8')!, {
       daemonUrl: () => this.daemonUrl,
       all: () => this.rxAll(),
       streams: () => this.rxStreams,
       mxl: () => this.rxMxl,
-      body: (slot, ref) => ({ ...this.rxBody(7, ref), slot }),
-      amsRef: (w) => this.rxChoice[w ? 8 : 7] ?? '',
-      toAms: (w, ref) => this.setReceiver(w ? 8 : 7, ref),
+      body: (slot, ref, label) => ({ ...this.rxBody(7, ref), slot, label }),
+      changed: () => { this.rxKey = ''; this.renderRx(); this.renderWhat(); },
     });
     wireReceivers(el, { setReceiver: (idx, streamId) => this.setReceiver(idx, streamId), relist: () => { this.rxKey = ''; } });
     wireAms81(el, {
@@ -406,7 +407,7 @@ export class WebRouter {
     }
     if (isRxRow(row)) {
       const ref = this.rxChoice[row] ?? '';
-      return this.rxAll().find((s) => s.id === ref)?.name || INPUTS[row].name;
+      return this.rxName(ref) || INPUTS[row].name;
     }
     return INPUTS[row].name;
   }
@@ -854,7 +855,7 @@ export class WebRouter {
     const cur = this.rxChoice[idx] ?? '';
     return {
       module: `${c.tag} ${c.name} receiver`, does: c.sub, control,
-      value: st?.active ? this.rxAll().find((s) => s.id === cur)?.name || cur || 'listening' : 'nothing',
+      value: st?.active ? this.rxName(cur) || cur || 'listening' : 'nothing',
       range: 'kind aoip: an announced session, "addr:port/Nch/L24" or an SDP; kind mxl: a flow id; {slot, stop: true} stops it',
       method: 'POST', path: '/api/receiver', body: this.rxBody(idx, ref), read: `/api/receiver → ${slot}.point.ref`,
     };
@@ -1121,7 +1122,7 @@ export class WebRouter {
     const slot = RECEIVERS[idx].slot;
     if (!ref) return { slot, stop: true };
     const mxl = ref.startsWith('mxl:');
-    const label = this.rxAll().find((s) => s.id === ref)?.name
+    const label = this.rxName(ref)
       ?? (mxl ? ref.slice(4) : ref.startsWith('v=') ? /^s=(.*)$/m.exec(ref)?.[1]?.trim() || 'custom SDP' : ref.split('/')[0]);
     return { slot, kind: mxl ? 'mxl' : 'aoip', ref: mxl ? ref.slice(4) : ref, label };
   }
@@ -1151,7 +1152,8 @@ export class WebRouter {
     const live = Object.keys(RECEIVERS).filter((k) => this.rxStatus[+k]?.active && this.rxStatus[+k]?.ref).map((k) => [+k, this.rxStatus[+k].ref!] as const);
     const marks = (idx: number, id: string) => [pointOf(id) === this.meterPoint ? '● METER' : '', live.some(([r, ref]) => r !== idx && ref === id) ? '⇄ ROUTED' : ''].filter(Boolean).join(' ');
     const all = this.rxAll();
-    const key = JSON.stringify([all, this.rxChoice, this.meterPoint, live]);
+    const picks = this.rx8?.picks() ?? [];
+    const key = JSON.stringify([all, this.rxChoice, this.meterPoint, live, picks]);
     const fresh = key !== this.rxKey;
     this.rxKey = key;
     this.rx8?.render();
@@ -1160,7 +1162,13 @@ export class WebRouter {
       const sel = this.rxEl?.querySelector<HTMLSelectElement>(`[data-rx-pick="${idx}"]`);
       const cur = this.rxChoice[idx] ?? '';
       if (sel && fresh && document.activeElement !== sel) {
-        sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id));
+        // the receivers tab's AMS-81s list the RX-8's lines by their aliases; the router's own row keeps every stream
+        if (this.rxEl?.contains(sel)) {
+          const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+          const opts = picks.map((p) => `<option value="${esc(p.ref)}">${esc(p.name)}</option>`);
+          if (cur && !picks.some((p) => p.ref === cur)) opts.unshift(`<option value="${esc(cur)}">${esc(this.rxName(cur) ?? cur)}</option>`);
+          sel.innerHTML = `<option value="">—</option>${opts.join('')}`;
+        } else sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id));
         sel.value = cur;
       }
       const st = this.rxStatus[idx];
@@ -1176,7 +1184,7 @@ export class WebRouter {
         // a fault on the router row (user, 2026-12-04: "the row goes red"): the whole input row turns red, its info
         // stays the flow's name and the TAP's message is the tooltip, not a paragraph down the input column
         const err = !!st?.error;
-        const said = inTab ? state : (stream?.name ?? cur) || 'no flow';
+        const said = inTab ? state : (this.rxName(cur) ?? cur) || 'no flow';
         // Receivers tab: a fault is no paragraph but the screen, two lines of big yellow, blinking (setDotAlarm)
         if (inTab && err) setDotAlarm(info, st!.error!);
         else if (inTab) { clearDotAlarm(info); info.textContent = said; }
