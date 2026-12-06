@@ -49,7 +49,7 @@ export function lrToPan(l: number | null, r: number | null): { level: number | n
 const PG_TOP = 120, PG_BOT = 630, PG_THUMB = 30;   // slot ends; half the cap's travel inset (9 px at 228 px tall)
 const pgY = (db: number) =>
   PG_TOP + PG_THUMB + (1 - (db - FADER_OFF) / (AMS_MAX - FADER_OFF)) * (PG_BOT - PG_TOP - 2 * PG_THUMB);
-const PG_PLATE = (() => {
+export const PG_PLATE = (() => {
   const marks: [number, string][] = [[15, '+15'], [10, '+10'], [5, '+5'], [0, '0'], [-5, '5'], [-10, '10'], [FADER_OFF, '∞']];
   const text = marks.map(([db, t]) => {
     const y = pgY(db) + 10;
@@ -65,7 +65,7 @@ const PG_PLATE = (() => {
  * Elma ø21 mm collet knob (020-4415, black) with its grey cap (040-4615, with line), seen from above at
  * 1.2 px/mm: 15 flutes round the skirt, the cap's line is the pointer. Drawn without ids (many on a page).
  */
-const ELMA_KNOB = (() => {
+export const ELMA_KNOB = (() => {
   const n = 15, R = 10.5, r = 9.6;
   let d = '';
   for (let i = 0; i < n; i++) {
@@ -86,7 +86,7 @@ const ELMA_KNOB = (() => {
 const elmaSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${+t.value * 135}deg`);
 
 /** Where the cap sits (0 bottom … 1 top) for a fader value. */
-const pgPos = (v: number) => (v - FADER_OFF) / (AMS_MAX - FADER_OFF);
+export const pgPos = (v: number) => (v - FADER_OFF) / (AMS_MAX - FADER_OFF);
 const pgSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pg')?.style.setProperty('--pos', String(pgPos(+t.value)));
 
 /** One AMS-81 channel strip, built once (renderAms sets its values): the fader with the channel's meter
