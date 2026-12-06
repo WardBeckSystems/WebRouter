@@ -1348,3 +1348,11 @@ html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { overflow: visibl
 .wr-in-sel .dm-select { min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
 .wr-in-sel .wr-rx8-alias { height: calc(var(--wbs-row, 22px) - 1px); }
 .wr-in-sel > .wr-strip-top[hidden] { display: none !important; }
+
+/* The M498 (user, 2026-12-06: "bigger meter", "the name below it", "snakes to the router"): each VU as tall as its
+   row, the yellow alias as wide as the red screen over it, and every input's snake on to the matrix (web-router.ts) */
+html body #routerStage .wr-grid-two .wr-in-meter { height: var(--wr-row) !important; padding: 0 !important; border: 0; }
+html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) { height: var(--wr-row) !important; max-height: var(--wr-row) !important; }
+#routerStage .wr-grid-two .wr-in-sel .wr-rx8-alias { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
+.wr-wire.wr-snake { opacity: 0.3; }
+.wr-wire.wr-snake.live { opacity: 0.8; }

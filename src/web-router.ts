@@ -1629,10 +1629,18 @@ export class WebRouter {
       // from the meters module's edge (the names module is left of it)
       const s0 = rel((this.container.querySelector(`#wrInMeter${r}`) ?? strip).getBoundingClientRect());
       const cols = GRID_COLS.filter((c) => this.matrix[r][c] && btns.has(`${r},${c}`));
-      if (!cols.length) return;
       const rowBtns = OUTPUTS.map((_, c) => btns.get(`${r},${c}`)!).filter(Boolean);
+      if (!rowBtns.length) return;
       // the row's own centre: its two columns of buttons sit 5 px up and 5 px down of it
       const y = rowBtns.reduce((a, b) => a + (b.t + b.b) / 2, 0) / rowBtns.length;
+      // every input's snake to the router (user, 2026-12-06: "snakes to the router"): from its VU to the matrix's
+      // edge, dim until it makes a crosspoint
+      if (!cols.length) {
+        const edge = Math.min(...rowBtns.map((b) => b.l));
+        const m = rel((this.container.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
+        paths.push(`<path d="M${s0.r},${y}H${Math.max(s0.r, Math.min(edge - GAP, m.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
+        return;
+      }
       const far = btns.get(`${r},${Math.max(...cols)}`)!;
       // Along the row: from the strip to the last crosspoint it makes
       let d = run(y, s0.r, far.l - GAP, rowBtns.filter((b) => b !== far).map((b) => [b.l, b.r]), true);
