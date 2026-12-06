@@ -38,8 +38,13 @@ call, e.g. `xtmWebRouter.toggleCrosspoint(row, col)`.
 
 | File | |
 |---|---|
-| `src/web-router.ts` | the router: inputs, outputs, grid, receivers and AMS-81, POD-33 / Bit Buddy state, TAP polling |
-| `src/hw-outputs.ts` | the HW OUT grid (`/api/hw`) |
+| `src/web-router.ts` | the router: the grid and its wires, routing, receivers' and AMS-81s' state, POD-33 / Bit Buddy state, metering, TAP polling; calls the module files |
+| `src/m498.ts` | **M498** INPUTS (two modules): each input's screen and meter, line 2 of its screen, the screens fanned to their VUs |
+| `src/output-module.ts` | an **output module** (two outputs): its meters, tags and names, head and foot, the crosspoints |
+| `src/receiver.ts` | a **receiver**'s module (presets, stream picker, hand-entered stream, eye, pair keys) and its picker's list |
+| `src/ams81.ts` | the **AMS-81** pair modules: P&G fader, Elma pan knob, CH ON; their keys and mix as drawn and handled, their API card |
+| `src/hw-outputs.ts` | **HW OUT**: the module and its grid (`/api/hw`) |
+| `src/kit.ts` | shared: `INPUTS`, `OUTPUTS`, `RECEIVERS`, `MXL_FLOW`, the row and column numbers the modules agree on |
 | `src/vu-meter.ts` | the strip VU (L black, R red, PHASE green), or the host's meter art in miniature |
 | `src/types.ts` | `WebRouterAudio`, `WebRouterOptions`, `Pod33Config`, `BitBuddyConfig`, `RouterLink` |
 | `src/web-router.css` | layout; theme rules live in the XTM's `css/themes/<theme>.css` |

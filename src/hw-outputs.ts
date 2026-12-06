@@ -15,6 +15,12 @@ interface HwSource { name: string; label: string; tag?: string; card?: string; c
 interface HwLink { module: string; source: string; sink: string; tap: boolean }
 interface HwStatus { outputs: HwOutput[]; sources: HwSource[]; links: HwLink[] }
 
+/** The HW OUT module at the end of the routing bay (hidden: every output has its M475A in the Monitoring rack). */
+export const HW_OUT_MODULE = `<section class="wbs-mod wr-hw-mod" aria-label="Hardware outputs">
+            <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span></span></div><div class="wbs-mod-does">HW OUT</div>
+            <div class="wr-hw-card"></div>
+          </section>`;
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** "GP104 High Definition Audio Controller Digital Stereo (HDMI 2)" → "HDMI 2" */
