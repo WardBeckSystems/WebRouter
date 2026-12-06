@@ -36,6 +36,8 @@ import {
   OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTS, IN_BITBUDDY, IN_TAB,
   IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow,
 } from './kit';
+/** The receivers tab's one AMS-81: CH 8 (Network) */
+const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
 import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml } from './receiver';
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens } from './m498';
@@ -291,7 +293,11 @@ export class WebRouter {
   mountReceivers(el: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
     meters?: (host: HTMLElement, flowId: string) => (() => void)): this {
     this.rxEl = el;
-    const rows = Object.keys(RECEIVERS).map((k) => {
+    // one AMS-81, CH 8's: the RX-8 picks the eight streams and that AMS-81 mixes the one it is on; CH 9 (MoIP) has no
+    // module of its own here, it is set on the RX-8's lines (user, 2026-12-06: "only need ch8 i guess... ch9 can be
+    // displayed under the second input beside the name" … "the second page is not needed as this handles the mixing
+    // for 8"): one rack, no "receivers 2"
+    const rows = Object.keys(RECEIVERS).filter((k) => +k === RX_AMS).map((k) => {
       const idx = +k;
       const c = INPUTS[idx];
       // Left: presets, the stream, the eye; right: the AMS-81, a strip per channel (its meter right
@@ -311,6 +317,8 @@ export class WebRouter {
       mxl: () => this.rxMxl,
       body: (slot, ref, label) => ({ ...this.rxBody(7, ref), slot, label }),
       changed: () => { this.rxKey = ''; this.renderRx(); this.renderWhat(); },
+      channels: (ref) => Object.keys(RECEIVERS).filter((k) => ref && this.rxChoice[+k] === ref).map((k) => +k),
+      assign: (idx, ref) => this.setReceiver(idx, ref),
     });
     wireReceivers(el, { setReceiver: (idx, streamId) => this.setReceiver(idx, streamId), relist: () => { this.rxKey = ''; } });
     wireAms81(el, {
@@ -1165,9 +1173,9 @@ export class WebRouter {
         // the receivers tab's AMS-81s list the RX-8's lines by their aliases; the router's own row keeps every stream
         if (this.rxEl?.contains(sel)) {
           const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-          const opts = picks.map((p) => `<option value="${esc(p.ref)}">${esc(p.name)}</option>`);
+          const opts = picks.map((p) => `<option value="${esc(p.ref)}">RX ${p.n + 1} ${esc(p.name)}</option>`);
           if (cur && !picks.some((p) => p.ref === cur)) opts.unshift(`<option value="${esc(cur)}">${esc(this.rxName(cur) ?? cur)}</option>`);
-          sel.innerHTML = `<option value="">—</option>${opts.join('')}`;
+          sel.innerHTML = `<option value="">RX —</option>${opts.join('')}`;
         } else sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id));
         sel.value = cur;
       }

@@ -13,7 +13,7 @@
  * router, the transmitter.
  */
 import { rxPickerHtml, type RxStream } from './receiver';
-import { setDotName } from '../../src/views/xtm/lib/dot-name';
+import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 
 export const RX8 = 8;
@@ -32,7 +32,7 @@ export function rx8Module(): string {
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-8</span></div>
     <div class="wr-rx8-lines">${lines.map((n) => `<div class="wr-rx8-line">
       <select class="wr-rx8-pick" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">Choose a stream…</option></select>
-      <span class="wr-rx8-alias dm-name" data-rx8-alias="${n}" role="button" tabindex="0" aria-label="RX ${n + 1} alias" title="RX ${n + 1}: its name everywhere (click to type it)"></span>
+      <div class="wr-rx8-row"><span class="wr-rx8-alias dm-name" data-rx8-alias="${n}" role="button" tabindex="0" aria-label="RX ${n + 1} alias" title="RX ${n + 1}: its name everywhere (click to type it)"></span><button type="button" class="wr-rx8-ch" data-rx8-ch="${n}" aria-label="RX ${n + 1}: the router channel that listens to it" title="RX ${n + 1} on the router: none, CH 8 (the AMS-81), CH 9">–</button></div>
     </div>`).join('')}</div>
   </section>`;
 }
@@ -47,6 +47,10 @@ export interface Rx8Host {
   body(slot: string, ref: string, label: string): Record<string, unknown>;
   /** the lines changed (names, streams): the router redraws what shows them */
   changed(): void;
+  /** the router's receiver rows (7 = CH 8, 8 = CH 9) listening to stream `ref` */
+  channels(ref: string): number[];
+  /** set receiver row `idx` to stream `ref` ('' = off) */
+  assign(idx: number, ref: string): void;
 }
 
 interface LineState { active: boolean; ref?: string; error?: string | null; hint?: string | null; status?: string }
@@ -98,6 +102,19 @@ export class Rx8 {
         },
       });
     };
+    // the CH key beside the alias: which router channel takes this line, none → CH 8 → CH 9 → none (CH 9 has no
+    // module in the tab: this is where it is set)
+    el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rx8-ch]');
+      if (!b) return;
+      const n = +b.dataset.rx8Ch!, ref = this.choice[n];
+      if (!ref) return;
+      const on = this.host.channels(ref);
+      const next = on.includes(8) ? -1 : on.includes(7) ? 8 : 7;
+      for (const idx of on) this.host.assign(idx, '');
+      if (next > 0) this.host.assign(next, ref);
+      this.host.changed();
+    });
     el.addEventListener('click', rename);
     el.addEventListener('keydown', rename);
   }
@@ -183,7 +200,17 @@ export class Rx8 {
       }
       const st = this.st[n];
       if (sel) sel.title = st.error ? `RX ${n + 1}: ${st.error}` : st.hint ? `RX ${n + 1}: ${st.hint}` : `RX ${n + 1}: the stream it receives`;
-      setDotName(this.el.querySelector(`[data-rx8-alias="${n}"]`), this.alias[n], ALIAS_COLS, 'yellow');
+      // a fault: the alias screen blinks the yellow alarm, the message its tooltip (the dot alarm rule)
+      const al = this.el.querySelector(`[data-rx8-alias="${n}"]`);
+      if (this.choice[n] && st.error) setDotAlarm(al, st.error, ALIAS_COLS);
+      else { clearDotAlarm(al); setDotName(al, this.alias[n], ALIAS_COLS, 'yellow'); }
+      const ch = this.el.querySelector<HTMLButtonElement>(`[data-rx8-ch="${n}"]`);
+      if (ch) {
+        const on = this.choice[n] ? this.host.channels(this.choice[n]) : [];
+        ch.textContent = on.length ? on.map((i) => String(i + 1)).join(' ') : '–';
+        ch.classList.toggle('on', on.length > 0);
+        ch.disabled = !this.choice[n];
+      }
     });
   }
 }

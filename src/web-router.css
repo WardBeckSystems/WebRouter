@@ -1331,5 +1331,11 @@ html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { overflow: visibl
 .wr-rx8-line { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .wr-rx8-line .dm-select { min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
 .wr-rx8-alias { display: block; height: calc(var(--wbs-row, 22px) + 2px); cursor: text; min-width: 0; }
+/* the alias and, beside it, the router channel taking the line (CH 8 / 9) */
+.wr-rx8-row { display: flex; gap: 3px; align-items: stretch; min-width: 0; }
+.wr-rx8-row .wr-rx8-alias { flex: 1 1 auto; }
+.wr-rx8-ch { flex: none; width: 2.6em; font: 700 10px/1 var(--wbs-font, sans-serif); color: #8a8f96; background: #2a2d31; border: 1px solid #111; border-radius: 3px; cursor: pointer; padding: 0; }
+.wr-rx8-ch.on { color: #1b1d20; background: #9ef08a; box-shadow: 0 0 6px rgba(120, 240, 100, 0.7); }
+.wr-rx8-ch:disabled { opacity: 0.35; cursor: default; }
 /* The Network / MoIP AMS-81 modules: the scope under the preset keys, the text stuck to the foot over the pair keys */
 .wr-rx-pair.wbs-bay .wr-rx-left .wr-rx-body { margin-top: auto; width: 100%; }
