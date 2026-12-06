@@ -1291,7 +1291,9 @@ html body #routerStage .wr-grid > tbody > tr > .wr-grid-stack { height: var(--wr
    then what feeds it), and the meters module, one VU per row, a row apart, as tall as the row allows. Each module as wide
    as an output module (two key columns). */
 html body #routerStage .wr-grid col:is(.wr-col-inn, .wr-col-inm),
-html body #routerStage .wr-grid > * > tr > :is(.wr-grid-inn, .wr-grid-inm) { width: 172px !important; min-width: 172px !important; max-width: 172px !important; }
+html body #routerStage .wr-grid > * > tr > :is(.wr-grid-inn, .wr-grid-inm) { width: 175px !important; min-width: 175px !important; max-width: 175px !important; }
+/* 175, a module's width (was 172: every rack under or over the router sat 3-6 px off; user, 2026-12-06: "how is this
+   offset ever possible?") */
 html body .wr-grid .wr-grid-inn { padding: 1px 8px !important; text-align: center; vertical-align: middle; }
 html body #routerStage .wr-grid > tbody > tr > .wr-grid-two { height: var(--wr-row); padding: 0 8px !important; vertical-align: middle; overflow: hidden; }
 #routerStage .wr-grid-two .wr-in-strip { display: flex; flex-direction: column; justify-content: center; gap: 2px; margin: 0; padding: 2px 3px; background: #0b0c0e; border: 1px solid #000; border-radius: 2px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8); }
