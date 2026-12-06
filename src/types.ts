@@ -108,7 +108,7 @@ export interface WebRouterLevels {
 export interface WebRouterOptions {
   /** Audio engine to drive. Without one the router still renders but routes nothing. */
   audio?: WebRouterAudio | null;
-  /** Base URL of the ward-beck-audio-tab.py daemon. */
+  /** Base URL of the Ward-Beck Audio Tap. */
   daemonUrl?: string;
   /** Called when the router wants a different MXL flow shown (e.g. POD-33 engaged → ref tone flow). */
   onFlowHint?: (flowId: string) => void;
