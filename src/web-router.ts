@@ -41,6 +41,7 @@ import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml } from '
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell } from './output-module';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
+import { Rx8, rx8Module } from './rx8';
 
 export { INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW } from './kit';
 export type { RxStream } from './receiver';
@@ -167,6 +168,8 @@ export class WebRouter {
   private outDb: [number, number][] = [];
   /** Own tabs, mounted by the host: the receivers (Network, MoIP) and the hardware grid. */
   private rxEl: HTMLElement | null = null;
+  /** The RX-8 (eight receivers, folded and sent in the background), first in the receivers tab */
+  private rx8: Rx8 | null = null;
   private hwEl: HTMLElement | null = null;
   private tabKey = '';
   private wasExternal = false;
@@ -296,8 +299,18 @@ export class WebRouter {
         ${ams81Modules(idx, !!meters)}
       </section>`;
     }).join('<i class="wbs-spacer" aria-hidden="true"></i>');
-    // Only modules (docs/MODULE-CONTRACT.md): each receiver its stream module, its AMS-81 meters, its mixer
-    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the flow each one listens to">${rows}</div>`;
+    // Only modules (docs/MODULE-CONTRACT.md): the RX-8 first (slot 1), then each receiver its stream module, its AMS-81 meters, its mixer
+    const rx8 = `<section class="wr-grid-card wr-rx8-card" aria-label="RX-8">${rx8Module(!!meters)}</section><i class="wbs-spacer" aria-hidden="true"></i>`;
+    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the flow each one listens to">${rx8}${rows}</div>`;
+    this.rx8 = new Rx8(el.querySelector<HTMLElement>('.wr-rx8')!, {
+      daemonUrl: () => this.daemonUrl,
+      all: () => this.rxAll(),
+      streams: () => this.rxStreams,
+      mxl: () => this.rxMxl,
+      body: (slot, ref) => ({ ...this.rxBody(7, ref), slot }),
+      amsRef: (w) => this.rxChoice[w ? 8 : 7] ?? '',
+      toAms: (w, ref) => this.setReceiver(w ? 8 : 7, ref),
+    });
     wireReceivers(el, { setReceiver: (idx, streamId) => this.setReceiver(idx, streamId), relist: () => { this.rxKey = ''; } });
     wireAms81(el, {
       ams81: () => this.ams81,
@@ -548,6 +561,7 @@ export class WebRouter {
               this.startReceiver(+row);
             }
           }
+          this.rx8?.status(d);
           this.renderRx();
           this.renderAms();
         })
@@ -1140,6 +1154,7 @@ export class WebRouter {
     const key = JSON.stringify([all, this.rxChoice, this.meterPoint, live]);
     const fresh = key !== this.rxKey;
     this.rxKey = key;
+    this.rx8?.render();
     for (const k of Object.keys(RECEIVERS)) {
       const idx = +k;
       const sel = this.rxEl?.querySelector<HTMLSelectElement>(`[data-rx-pick="${idx}"]`);

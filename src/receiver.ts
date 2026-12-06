@@ -1,8 +1,8 @@
 /*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
 /**
  * A receiver (CH 8 Network, CH 9 MoIP) in the receivers tab: its module, the AMS-81 presets on top, its
- * name, the stream picker (announced sessions, every MXL audio flow, an address : port or a pasted SDP),
- * its eye and the AMS-81 pair keys. The router keeps what each one listens to and calls these.
+ * name, its eye and the AMS-81 pair keys. What it receives is put on it by a key of the RX-8 (rx8.ts; its red
+ * pickers offer announced sessions, every MXL audio flow, an address : port or a pasted SDP). The router keeps what each one listens to and calls these.
  */
 
 import { INPUTS, RECEIVERS } from './kit';
@@ -25,14 +25,7 @@ export function rxModule(idx: number, eye: boolean): string {
         <div class="wr-ams-btns wr-ams-top" role="group" aria-label="${c.name} AMS-81 presets">${[...AMS_PRESETS, 'LoRo'].map((v) => `<button type="button" class="wr-ams-btn${v === 'LoRo' ? '' : ' wr-ams-preset'}" data-ams-sel="${v}" aria-pressed="false"${v === 'LoRo' ? '' : ` title="Preset ${v}: tap to recall, hold to store the stream, faders, CH ONs and pans"`}><span>${v === 'LoRo' ? 'Lo/Ro' : v}</span></button>`).join('')}</div>
         <div class="wr-rx-body">
           <div class="wr-rx-name"><span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span> ${c.name}</div>
-          <select class="wr-rx-pick" data-rx-pick="${idx}" aria-label="${c.name} flow"><option value="">Choose a stream…</option></select>
-          <div class="wr-rx-custom" data-rx-custom="${idx}" hidden>
-            <span data-rx-ip-row><input type="text" class="wr-rx-in" data-rx-ip="${idx}" placeholder="239.1.2.3:5004" aria-label="${c.name} multicast address and port" spellcheck="false">
-              <select class="wr-rx-in" data-rx-ch="${idx}" aria-label="channels">${[1, 2, 4, 8, 16].map((n) => `<option value="${n}"${n === 2 ? ' selected' : ''}>${n} ch</option>`).join('')}</select>
-              <select class="wr-rx-in" data-rx-enc="${idx}" aria-label="encoding"><option>L24</option><option>L16</option></select></span>
-            <textarea class="wr-rx-in wr-rx-sdp" data-rx-sdp="${idx}" rows="6" placeholder="v=0&#10;o=- 1 1 IN IP4 192.168.1.10&#10;s=My stream&#10;c=IN IP4 239.1.2.3/32&#10;t=0 0&#10;m=audio 5004 RTP/AVP 96&#10;a=rtpmap:96 L24/48000/8&#10;a=ptime:1" aria-label="${c.name} SDP" spellcheck="false"></textarea>
-            <button type="button" class="wr-rx-go" data-rx-go="${idx}">Listen</button>
-          </div>
+          <!-- no stream picker: the RX-8's keys put a receiver here (user, 2026-12-06: "the selection of the input on the AMS8 can go") -->
           <div class="wr-rx-addr" data-rx-addr="${idx}"></div>
           <div class="wr-strip-info wr-rx-info" data-rx-info="${idx}"></div>
         </div>
