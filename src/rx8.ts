@@ -23,8 +23,25 @@ export const rx8Fold = (n: number) => `wbs-rx${n + 1}-ams81`;
 
 const CHOICE_KEY = 'wr.rx8Choice';
 const ALIAS_KEY = 'wr.rx8Alias';
-const ALIAS_COLS = 8;
+/** a user's name for a line: 8 characters of yellow dot matrix (shared with the M498's inputs) */
+export const ALIAS_COLS = 8;
 const lines = [...Array(RX8).keys()];
+
+/** A yellow alias screen (`attr` its data attribute, line `n`, `who` for its labels): the RX-8's and the M498's. */
+export function aliasHtml(attr: string, n: number, who: string): string {
+  return `<span class="wr-rx8-alias dm-name" ${attr}="${n}" role="button" tabindex="0" aria-label="${who} alias" title="${who}: its name everywhere (click to type it)"></span>`;
+}
+
+/** Draw an alias screen: the name in yellow, or a fault as the yellow dot alarm (its message the tooltip). */
+export function renderAlias(el: Element | null, alias: string, error?: string | null): void {
+  if (error) setDotAlarm(el, error, ALIAS_COLS);
+  else { clearDotAlarm(el); setDotName(el, alias, ALIAS_COLS, 'yellow'); }
+}
+
+/** Type a new alias on the dot keyboard (`others`: the names already given, offered as words). */
+export function askAlias(title: string, value: string, others: string[], done: (v: string) => void): void {
+  openDotKeyboard({ title, value, max: ALIAS_COLS, words: others.filter(Boolean), done });
+}
 
 /** The module: a red picker and a yellow alias a line. */
 export function rx8Module(): string {
@@ -32,7 +49,7 @@ export function rx8Module(): string {
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-8</span></div>
     <div class="wr-rx8-lines">${lines.map((n) => `<div class="wr-rx8-line">
       <select class="wr-rx8-pick" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">Choose a stream…</option></select>
-      <div class="wr-rx8-row"><span class="wr-rx8-alias dm-name" data-rx8-alias="${n}" role="button" tabindex="0" aria-label="RX ${n + 1} alias" title="RX ${n + 1}: its name everywhere (click to type it)"></span><button type="button" class="wr-rx8-ch" data-rx8-ch="${n}" aria-label="RX ${n + 1}: the router channel that listens to it" title="RX ${n + 1} on the router: none, CH 8 (the AMS-81), CH 9">–</button></div>
+      <div class="wr-rx8-row">${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}<button type="button" class="wr-rx8-ch" data-rx8-ch="${n}" aria-label="RX ${n + 1}: the router channel that listens to it" title="RX ${n + 1} on the router: none, CH 8 (the AMS-81), CH 9">–</button></div>
     </div>`).join('')}</div>
   </section>`;
 }
@@ -91,15 +108,12 @@ export class Rx8 {
       if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
       const n = +a.dataset.rx8Alias!;
-      openDotKeyboard({
-        title: `RX ${n + 1}`, value: this.alias[n], max: ALIAS_COLS, words: this.alias.filter(Boolean),
-        done: (v) => {
-          this.alias[n] = v;
-          this.save();
-          this.tx(n, !!this.choice[n]);
-          this.render();
-          this.host.changed();
-        },
+      askAlias(`RX ${n + 1}`, this.alias[n], this.alias, (v) => {
+        this.alias[n] = v;
+        this.save();
+        this.tx(n, !!this.choice[n]);
+        this.render();
+        this.host.changed();
       });
     };
     // the CH key beside the alias: which router channel takes this line, none → CH 8 → CH 9 → none (CH 9 has no
@@ -202,8 +216,7 @@ export class Rx8 {
       if (sel) sel.title = st.error ? `RX ${n + 1}: ${st.error}` : st.hint ? `RX ${n + 1}: ${st.hint}` : `RX ${n + 1}: the stream it receives`;
       // a fault: the alias screen blinks the yellow alarm, the message its tooltip (the dot alarm rule)
       const al = this.el.querySelector(`[data-rx8-alias="${n}"]`);
-      if (this.choice[n] && st.error) setDotAlarm(al, st.error, ALIAS_COLS);
-      else { clearDotAlarm(al); setDotName(al, this.alias[n], ALIAS_COLS, 'yellow'); }
+      renderAlias(al, this.alias[n], this.choice[n] ? st.error : null);
       const ch = this.el.querySelector<HTMLButtonElement>(`[data-rx8-ch="${n}"]`);
       if (ch) {
         const on = this.choice[n] ? this.host.channels(this.choice[n]) : [];

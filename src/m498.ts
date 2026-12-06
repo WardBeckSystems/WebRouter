@@ -8,6 +8,7 @@
 import type { RouterChannel } from './types';
 import { FAN_COLS, IN_SOUNDCARD, INPUTS, isRxRow } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
+import { aliasHtml } from './rx8';
 
 /** The M498's head: WBS · screw · M498 over the screens, a screw over the meters. */
 export const M498_TOP = `<th class="wr-grid-inn"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>M498</span></div></th>
@@ -16,20 +17,29 @@ export const M498_TOP = `<th class="wr-grid-inn"><div class="dv-m498-top"><span>
 /** The M498's foot: INPUTS and the screws. */
 export const M498_FOOT = `<td class="wr-grid-inn"><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td><td class="wr-grid-inm"><i class="dv-screw"></i></td>`;
 
-/** Input `idx`'s two cells: its screen (name, then what feeds it) and its meter (`meter`, the VU's markup). */
-export function m498Cells(c: RouterChannel, idx: number, art: boolean, meter: string): string {
+/**
+ * Input `idx`'s two cells: its screen and its meter (`meter`, the VU's markup). The screen is an input selector, as
+ * the RX-8's lines (user, 2026-12-06: "these shall now become input selector" … "just like the receivers"): the red
+ * picker (what feeds the input: the sound card, the tab shared, the tone, the pattern, the stream) and under it the
+ * yellow alias, 8 characters on the dot keyboard, the input's name everywhere (router, M475A keys, transmitters,
+ * the meter's INPUT captions). The tag and name stay in the markup, hidden, for the code that writes them.
+ */
+export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: string): string {
+  const who = `${c.tag} ${c.name}`;
+  const pick = isRxRow(idx)
+    ? `<select class="wr-in-pick" data-rx-pick="${idx}" data-in-pick="${idx}" aria-label="${who}: the stream it receives"><option value="">${c.name}</option></select>`
+    : idx === IN_SOUNDCARD
+      ? `<select class="wr-in-pick" data-sc-pick data-in-pick="${idx}" aria-label="${who}: the device"><option value="">Default input</option></select>`
+      : `<select class="wr-in-pick" data-in-pick="${idx}" aria-label="${who}: what feeds it"><option value="">${c.name}</option></select>`;
   return `<th class="wr-grid-inn wr-grid-two" scope="row">
-        <div class="wr-strip wr-in-strip" id="wrInStrip${idx}" data-in-idx="${idx}" title="${c.name} — ${c.sub}\nAlways listening: its meter shows the source. Click to play it.">
-          <div class="wr-strip-top">
-            ${art ? '' : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`}
+        <div class="wr-strip wr-in-strip wr-in-sel" id="wrInStrip${idx}" data-in-idx="${idx}" title="${c.name} — ${c.sub}\nAlways listening: its meter shows the source. Click to play it.">
+          <div class="wr-strip-top" hidden>
+            <span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>
             <span class="wr-strip-name" id="wrInName${idx}">${c.name}</span>
           </div>
-          <!-- line 2: what feeds it (the device, the tab, the tone, the pattern, the stream) -->
-          ${isRxRow(idx)
-            ? `<div class="wr-strip-info wr-rx-info wr-rx-open wr-in-what" data-rx-info="${idx}" data-rx-open="1" role="link" title="Choose the stream in the Receivers tab"></div>`
-            : `<div class="wr-in-what" id="wrInWhat${idx}">${idx === IN_SOUNDCARD ? `<select class="wr-rx-pick" data-sc-pick aria-label="${c.name} device"><option value="">Default input</option></select>` : ''}</div>`}
+          ${pick}
+          ${aliasHtml('data-in-alias', idx, who)}
           <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
-          ${art ? `<span class="wr-strip-tag wr-pill-${c.pill}" hidden></span>` : ''}
         </div>
       </th>
       <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${meter}</div></td>`;

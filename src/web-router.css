@@ -1339,3 +1339,10 @@ html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { overflow: visibl
 .wr-rx8-ch:disabled { opacity: 0.35; cursor: default; }
 /* The Network / MoIP AMS-81 modules: the scope under the preset keys, the text stuck to the foot over the pair keys */
 .wr-rx-pair.wbs-bay .wr-rx-left .wr-rx-body { margin-top: auto; width: 100%; }
+
+/* The M498's input selectors (m498.ts, user 2026-12-06: "these shall now become input selector … just like the
+   receivers"): each input a red picker over its yellow alias, as an RX-8 line (the same alias screen, .wr-rx8-alias) */
+.wr-grid .wr-in-strip.wr-in-sel { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wr-in-sel .dm-select { min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
+.wr-in-sel .wr-rx8-alias { height: calc(var(--wbs-row, 22px) - 1px); }
+.wr-in-sel > .wr-strip-top[hidden] { display: none !important; }

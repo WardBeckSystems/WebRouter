@@ -43,7 +43,14 @@ import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml } from '
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell } from './output-module';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
-import { Rx8, rx8Module } from './rx8';
+import { Rx8, rx8Module, renderAlias, askAlias } from './rx8';
+
+/** The M498 inputs' aliases (localStorage; the XTM's INPUT captions read the same key: src/app/input-assign.ts) */
+const IN_ALIAS_KEY = 'wr.inAlias';
+/** what a POD-33 reference can play from its selector, Hz (0 = silence) */
+const POD_HZ = [1000, 400, 100, 10000, 0];
+/** the Bit Spitter's patterns on its selector */
+const BIT_PATTERNS: [BitBuddyConfig['pattern'], string][] = [['sweep', 'Sweep 20-20k'], ['tone', 'Tone'], ['pink', 'Pink noise'], ['white', 'White noise'], ['brown', 'Brown noise'], ['walk1s', 'Walking 1s'], ['prbs', 'PRBS'], ['minmax', 'Min / max'], ['file', 'File']];
 
 export { INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW } from './kit';
 export type { RxStream } from './receiver';
@@ -220,6 +227,7 @@ export class WebRouter {
     this.meterArt = opts.meterArt;
     try { this.rxChoice = JSON.parse(localStorage.getItem('wr.rxChoice') || '{}') || {}; } catch { /* private window */ }
     try { this.scDevice = localStorage.getItem('wr.scDevice') || ''; } catch { /* private window */ }
+    try { const a = JSON.parse(localStorage.getItem(IN_ALIAS_KEY) || '[]'); if (Array.isArray(a)) this.inAlias = INPUTS.map((_, i) => String(a[i] ?? '')); } catch { /* private window */ }
     this.setMeterInputs(this.meterInputs);
     this.exclusive(PRESETS.broadcast.select); // one input per output from the start
   }
@@ -395,8 +403,17 @@ export class WebRouter {
    *  names) and the multicast address it sends to. */
   private tapTx: Record<string, { name: string | null; addr: string }> = {};
 
-  /** What feeds router input `row`, by name: the shared tab's title, the tone and level, the stream. */
+  /** Each input's alias (the M498's yellow screens, 8 characters; '' = not named): its name everywhere. */
+  inAlias: string[] = INPUTS.map(() => '');
+
+  /** Input `row`'s name: its alias, else the input's own name. */
+  inputName(row: number): string {
+    return this.inAlias[row] || INPUTS[row]?.name || '';
+  }
+
+  /** What feeds router input `row`, by name: its alias, else the shared tab's title, the tone and level, the stream. */
   private sourceName(row: number): string {
+    if (this.inAlias[row]) return this.inAlias[row];
     const hz = (f: number) => (f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
     if (row === IN_SOUNDCARD) {
       const l = this.scInputs.find((d) => d.id === this.scDevice)?.label;
@@ -593,8 +610,72 @@ export class WebRouter {
     this.renderWhat();
   }
 
+  /** Type input `row`'s alias on the dot keyboard; it names the input everywhere from then on. */
+  private renameInput(row: number): void {
+    const c = INPUTS[row];
+    if (!c) return;
+    askAlias(`${c.tag} ${c.name}`, this.inAlias[row] ?? '', this.inAlias, (v) => {
+      this.inAlias[row] = v;
+      try { localStorage.setItem(IN_ALIAS_KEY, JSON.stringify(this.inAlias)); } catch { /* ignore */ }
+      window.dispatchEvent(new CustomEvent('wr-input-names'));
+      this.renderWhat();
+      this.syncTxNames();
+      this.refresh();
+    });
+  }
+
+  /** An input selector's pick (not the sound card's or a receiver's, which have their own): the tab, a tone, a pattern. */
+  private pickInput(row: number, v: string): void {
+    if (row === IN_TAB) {
+      if (v === '__share') { this.audio?.connectSystemAudio('browser', true); this.selectInput(IN_TAB); }
+    } else if (isPod33Row(row)) {
+      if (v !== '') this.setPod33Output(row - IN_POD33, { freq: +v, freqR: undefined });
+    } else if (row === IN_BITBUDDY) {
+      if (v) this.setBitBuddyConfig({ pattern: v as BitBuddyConfig['pattern'] });
+    }
+    this.inPickKey = '';
+    this.renderWhat();
+  }
+
+  private inPickKey = '';
+
+  /** The M498's selectors (their lists, when what they offer changed) and the aliases under them. */
+  private renderInPicks(): void {
+    const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+    const hz = (f: number) => (!f ? 'Silence' : f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
+    const b = this.bitBuddyConfig;
+    const key = JSON.stringify([this.tabInfo?.title ?? '', this.pod33Outputs, b.pattern, b.tone, b.fileName ?? '']);
+    const fresh = key !== this.inPickKey;
+    this.inPickKey = key;
+    INPUTS.forEach((_, r) => {
+      if (!isRxRow(r)) renderAlias(this.container.querySelector(`[data-in-alias="${r}"]`), this.inAlias[r] ?? '');
+      if (r === IN_SOUNDCARD || isRxRow(r)) return;
+      const sel = this.container.querySelector<HTMLSelectElement>(`select[data-in-pick="${r}"]`);
+      // (a selector drawn since the lists were last made is filled too: the router redraws its markup)
+      if (!sel || document.activeElement === sel || (!fresh && sel.dataset.filled)) return;
+      sel.dataset.filled = '1';
+      let opts: [string, string][] = [], cur = '';
+      if (r === IN_TAB) {
+        opts = [['tab', this.tabInfo?.title || 'Nothing shared'], ['__share', 'Share a tab…']];
+        cur = 'tab';
+      } else if (isPod33Row(r)) {
+        const o = this.pod33Outputs[r - IN_POD33];
+        const lvl = o.levelDb > -100 ? ` ${o.levelDb}` : '';
+        const list = POD_HZ.includes(o.freq) ? POD_HZ : [o.freq, ...POD_HZ];
+        opts = list.map((f) => [String(f), `REF ${r - IN_POD33 + 1} ${hz(f).replace(" ", "")}${f ? lvl : ''}`]);
+        cur = String(o.freq);
+      } else if (r === IN_BITBUDDY) {
+        opts = BIT_PATTERNS.filter(([p]) => p !== 'file' || b.fileName).map(([p, l]) => [p, p === 'tone' ? `Tone ${hz(b.tone)}` : p === 'file' ? b.fileName || l : l]);
+        cur = b.pattern;
+      }
+      sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+      sel.value = cur;
+    });
+  }
+
   /** Line 2 of an input's screen: what feeds it, without its name again (the receivers' is their stream, set by renderRx). */
   private renderWhat(): void {
+    this.renderInPicks();
     INPUTS.forEach((_, r) => {
       if (isRxRow(r)) return;
       if (r === IN_TAB) { this.setWhat(r, this.tabInfo?.title || 'nothing shared'); return; }
@@ -730,14 +811,23 @@ export class WebRouter {
       const t = e.target as HTMLInputElement;
       if (t.dataset?.outLevel !== undefined) this.setSpeakerLevel(parseFloat(t.value));
     });
+    root.addEventListener('keydown', (e) => {
+      const al = (e.target as HTMLElement).closest<HTMLElement>('[data-in-alias]');
+      if (!al || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      this.renameInput(+al.dataset.inAlias!);
+    });
     root.addEventListener('change', (e) => {
       const t = e.target as HTMLSelectElement;
       if (t.dataset?.rxPick !== undefined) this.setReceiver(+t.dataset.rxPick, t.value);
       if (t.dataset?.scPick !== undefined) { this.setSoundCard(t.value); this.renderWhat(); }
+      else if (t.dataset?.inPick !== undefined && t.dataset.rxPick === undefined) this.pickInput(+t.dataset.inPick, t.value);
     });
     root.addEventListener('click', (e) => {
       const el = e.target as HTMLElement;
       if (el.closest('[data-rx-open]')) { this.onOpenReceivers?.(); return; }
+      const al = el.closest<HTMLElement>('[data-in-alias]');
+      if (al && root.contains(al)) { this.renameInput(+al.dataset.inAlias!); return; }
       // Clicking an input strip (not its picker) plays that input
       const strip = el.closest<HTMLElement>('.wr-in-strip[data-in-idx], .wr-in-meter[data-in-idx]');
       if (strip && !el.closest('select') && root.contains(strip)) {
@@ -1167,8 +1257,9 @@ export class WebRouter {
     this.rx8?.render();
     for (const k of Object.keys(RECEIVERS)) {
       const idx = +k;
-      const sel = this.rxEl?.querySelector<HTMLSelectElement>(`[data-rx-pick="${idx}"]`);
       const cur = this.rxChoice[idx] ?? '';
+      // the receivers tab's picker and the router row's (the M498's input selector)
+      for (const sel of [this.rxEl, this.container].map((r) => r?.querySelector<HTMLSelectElement>(`[data-rx-pick="${idx}"]`))) {
       if (sel && fresh && document.activeElement !== sel) {
         // the receivers tab's AMS-81s list the RX-8's lines by their aliases; the router's own row keeps every stream
         if (this.rxEl?.contains(sel)) {
@@ -1176,10 +1267,18 @@ export class WebRouter {
           const opts = picks.map((p) => `<option value="${esc(p.ref)}">RX ${p.n + 1} ${esc(p.name)}</option>`);
           if (cur && !picks.some((p) => p.ref === cur)) opts.unshift(`<option value="${esc(cur)}">${esc(this.rxName(cur) ?? cur)}</option>`);
           sel.innerHTML = `<option value="">RX —</option>${opts.join('')}`;
-        } else sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id));
+        } else {
+          // the router row: the RX-8's lines by alias first, then every stream
+          const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+          const rx = picks.length ? `<optgroup label="RX-8">${picks.map((p) => `<option value="${esc(p.ref)}">RX ${p.n + 1} ${esc(p.name)}</option>`).join('')}</optgroup>` : '';
+          sel.innerHTML = rxPickerHtml(all, this.rxStreams, this.rxMxl, cur, (id) => marks(idx, id)).replace(/(<option value="">[^<]*<\/option>)/, `$1${rx}`);
+        }
         sel.value = cur;
       }
+      }
       const st = this.rxStatus[idx];
+      // a fault on the router row: the input's alias blinks the yellow alarm (the dot alarm rule)
+      renderAlias(this.container.querySelector(`[data-in-alias="${idx}"]`), this.inAlias[idx] ?? '', st?.active ? st.error : null);
       const stream = all.find((s) => s.id === cur);
       const state = !st?.active ? '' : st.error ? st.error : st.status === 'waiting' && st.hint ? st.hint : st.source || st.status || '';
       const addr = this.rxEl?.querySelector(`[data-rx-addr="${idx}"]`);
@@ -1215,7 +1314,7 @@ export class WebRouter {
   private outLink(col: number): RouterLink {
     const cur = () => this.matrix.findIndex((r) => r[col]);
     const link: RouterLink = {
-      inputs: () => INPUTS.map((c, row) => ({ row, label: c.name, ok: this.canRoute(row, col) })),
+      inputs: () => INPUTS.map((_, row) => ({ row, label: this.inputName(row), ok: this.canRoute(row, col) })),
       selected: cur,
       select: (row) => {
         const was = cur();
