@@ -48,9 +48,24 @@ export const OUTPUTS: RouterChannel[] = [
   // Loop outs: the receivers' stereo fold-downs sent on again
   { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 Network, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
   { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (CH 9 MoIP, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
+  // The router's own outputs (user, 2026-12-06: "more outputs"): the TAP's apps/router, each its MXL flow and AES67
+  // transmitter, the input patched in at its own sample index (0 samples late: "as close to 0 latency … the in to the out")
+  ...Array.from({ length: 10 }, (_, i): RouterChannel => ({
+    tag: `RTR ${i + 1}`, name: `Router Out ${i + 1}`, pill: 'mxl',
+    sub: `MXL flow wbs-router-out-${i + 1}: the input routed to it, sample for sample at its own timestamp (0 latency) → AES67 .${191 + i}`,
+  })),
 ];
+/** The first of the router's own outputs (RTR 1 … RTR 10, the TAP's /api/router) */
+export const OUT_ROUTER = 12;
+export const ROUTER_OUTS = 10;
+export const isRouterCol = (c: number) => c >= OUT_ROUTER && c < OUT_ROUTER + ROUTER_OUTS;
+/** The MXL flow an input row is in the TAP (what a router output takes); null: the browser's own (the tab) */
+export const ROW_FLOW = (row: number): string | null =>
+  row === 0 ? 'wbs-flow-master-stereo' : row === 1 ? null : row <= 5 ? 'wbs-flow-ref-tone' : row === 6 ? 'wbs-flow-bit-spitter'
+    : row === 7 ? 'wbs-network-ams81' : row === 8 ? 'wbs-moip-ams81' : null;
 
-export const SHORT_OUT = ['Input 1', 'Input 2', 'Input 3', 'Input 4', 'Speakers', 'Cue/HP', 'Repeater', '1 kHz', '400 Hz', 'Bit Spitter', 'Network out', 'MoIP out'];
+export const SHORT_OUT = ['Input 1', 'Input 2', 'Input 3', 'Input 4', 'Speakers', 'Cue/HP', 'Repeater', '1 kHz', '400 Hz', 'Bit Spitter', 'Network out', 'MoIP out',
+  ...Array.from({ length: 10 }, (_, i) => `Out ${i + 1}`)];
 
 /** The MXL flow each transmitter column writes (MXL 3 follows its 400 / 100 Hz switch). */
 /** Each transmitter column's MXL flow (exported: other racks offer the router's outputs by these names). */
@@ -61,6 +76,7 @@ export const MXL_FLOW: Record<number, string> = {
   9: 'wbs-flow-bit-spitter',
   10: 'wbs-network-ams81',
   11: 'wbs-moip-ams81',
+  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [12 + i, `wbs-router-out-${i + 1}`])),
 };
 
 /** Column indices with special meaning. */

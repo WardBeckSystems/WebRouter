@@ -60,8 +60,9 @@ export function setWhat(container: HTMLElement, row: number, text: string): void
  * each a line from its right edge to its own VU, which stays on its row of crosspoints. Returns the lines.
  */
 export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: number; r: number; t: number; b: number }, isLive: (row: number) => boolean): string[] {
-  const top = container.querySelector('.wr-mod-top > .wr-grid-inn');
-  const foot = container.querySelector('.wr-mod-foot > .wr-grid-inn');
+  // between the head and the foot (the output meters' rows too, wherever a part has them)
+  const top = container.querySelector('thead');
+  const foot = container.querySelector('tfoot');
   if (!top || !foot) return [];
   const rows = INPUTS.map((_, r) => r).filter((r) => (container.querySelector(`#wrInStrip${r}`)?.closest('tr') as HTMLElement | null)?.offsetHeight);
   const a = rel(top.getBoundingClientRect()).b + 4, b = rel(foot.getBoundingClientRect()).t - 4;

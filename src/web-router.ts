@@ -34,8 +34,10 @@ import type { RouterLink } from './types';
 import {
   INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW, METERS, NAME_COLS, FAN_COLS, OUT_SPEAKERS, OUT_CUE, GRID_COLS, GRID_PAIRS, PAIR_SIDE,
   OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTS, IN_BITBUDDY, IN_TAB,
-  IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow,
+  IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow, OUT_ROUTER, ROUTER_OUTS, isRouterCol, ROW_FLOW,
 } from './kit';
+/** The router's first part: inputs CH 1 … CH 5 (part 2 the rest) */
+const PART_1 = 5;
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -262,8 +264,7 @@ export class WebRouter {
     // Wires follow the layout: fonts loading, the tab being shown, the window resizing.
     this.wireObserver?.disconnect();
     this.wireObserver = new ResizeObserver(() => this.queueWires());
-    const tbl = this.container.querySelector('.wr-grid');
-    if (tbl) this.wireObserver.observe(tbl);
+    this.container.querySelectorAll('.wr-grid').forEach((t) => this.wireObserver!.observe(t));
     // The hardware grid lives at the end of the routing bay (hidden: the M475As are in the Monitoring rack)
     this.hwEl = this.container.querySelector<HTMLElement>('.wr-hw-mod');
     this.hw = null;
@@ -376,6 +377,8 @@ export class WebRouter {
     if (col === OUT_POD33 || col === OUT_POD33_LOW) return isPod33Row(row);
     if (col === OUT_BITS) return row === IN_BITBUDDY;
     if (col === OUT_NET_LOOP || col === OUT_MOIP_LOOP) return row === (col === OUT_NET_LOOP ? 7 : 8); // each loop out takes its own receiver
+    // the router's own outputs take what the TAP has as a flow (not the tab), from a TAP that has them
+    if (isRouterCol(col)) return this.routerOnline && ROW_FLOW(row) !== null;
     return true;
   }
 
@@ -397,6 +400,37 @@ export class WebRouter {
       if ((s && own.has(s.addr)) || /ward-beck|wbs-flow|master bus/i.test(s?.name ?? ref)) return true;
     }
     return false;
+  }
+
+  /** The TAP has the router's outputs (/api/router answered) */
+  private routerOnline = false;
+  /** What the TAP patches into each router output (the first input's flow), as it last said */
+  private routerTap: (string | null)[] = Array(ROUTER_OUTS).fill(null);
+
+  /** Tell the TAP what router output `col` takes (the input on it, or nothing). */
+  private sendRouter(col: number): void {
+    const row = this.matrix.findIndex((r) => r[col]);
+    const flow = row >= 0 ? ROW_FLOW(row) : null;
+    this.routerTap[col - OUT_ROUTER] = flow;
+    this.post('/api/router', { out: col - OUT_ROUTER + 1, inputs: flow ? [flow] : [] });
+  }
+
+  /** The TAP's word on the router outputs: a crosspoint another page made shows here (an input sharing a flow with
+   *  the one shown, REF 1 … 4, keeps the one shown). */
+  private readRouter(d: any): void {
+    const outs: any[] = Array.isArray(d?.outputs) ? d.outputs : [];
+    this.routerOnline = outs.length > 0;
+    let moved = false;
+    outs.slice(0, ROUTER_OUTS).forEach((o, k) => {
+      const col = OUT_ROUTER + k, flow: string | null = o?.inputs?.[0] ?? null;
+      this.routerTap[k] = flow;
+      const cur = this.matrix.findIndex((r) => r[col]);
+      if ((cur >= 0 ? ROW_FLOW(cur) : null) === flow) return;
+      const row = flow ? INPUTS.findIndex((_, r) => ROW_FLOW(r) === flow) : -1;
+      this.matrix.forEach((r, i) => { r[col] = i === row; });
+      moved = true;
+    });
+    if (moved) this.refresh();
   }
 
   /** The TAP's AES67 transmitters by flow: the name it announces (null: an older TAP that takes no
@@ -568,6 +602,10 @@ export class WebRouter {
           this.renderRx();
         })
         .catch(() => {});
+      fetch(`${this.daemonUrl}/api/router`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((d) => this.readRouter(d))
+        .catch(() => { if (this.routerOnline) { this.routerOnline = false; this.refresh(); } });
       fetch(`${this.daemonUrl}/api/testpoint`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => { const p = d?.point; this.meterPoint = p?.kind && p.ref != null ? `${p.kind}|${p.ref}` : ''; this.renderRx(); })
@@ -693,37 +731,34 @@ export class WebRouter {
   // ───────────────────────────── markup ─────────────────────────────
 
   private renderHtml(): string {
-    return `
-      <div class="wr-rack">
-        <div class="wr-grid-card" style="--wr-rows:${INPUTS.length};--wr-rows-off:${IN_POD33}">
-          <div class="wr-wire-wrap">
+    // two parts (user, 2026-12-06: "the router needs more rows", "a part 1 and part 2", "top and bottom"): part 1 the
+    // output meters on top and the first inputs, part 2 the rest of the inputs and the meters at the foot; part 2
+    // starts a tab of its own (ROUTER 2), in APK.audio the rack under part 1. Each meter is drawn once.
+    const cols = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
+    const top = `<tr class="wr-mod-top" aria-hidden="true">${M498_TOP}${GRID_PAIRS.map(([a]) => outputTop(a)).join('')}</tr>`;
+    const foot = `<tr class="wr-mod-foot" aria-hidden="true">${M498_FOOT}${GRID_PAIRS.map(([a]) => outputFoot(a)).join('')}</tr>`;
+    const rows = (a: number, b: number) => INPUTS.slice(a, b).map((c, k) => this.renderInputRow(c, a + k)).join('');
+    const part = (n: 1 | 2, body: string, head: string, tail: string, count: number, off: number) => `
+          <div class="wr-wire-wrap wr-part-${n}"${n === 2 ? ' data-rack-break="page"' : ''} style="--wr-n:${count};--wr-n-off:${off}">
           <svg class="wr-wires" aria-hidden="true"></svg><svg class="wr-wires wr-fans" aria-hidden="true"></svg>
-          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix: inputs down, outputs across">
-            <colgroup><col class="wr-col-inn"><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>
-            <thead>
-              <!-- Only modules: the M498 is two modules (user, 2026-12-04: "the M498 should be two modules... meters evenly
-                   spaced … then DOT matrix two line to describe each source"): a two-line red screen per input, then its
-                   meters a row apart; then a module per two outputs (WBS · screw, screw at the foot) -->
-              <tr class="wr-mod-top" aria-hidden="true">
-                ${M498_TOP}
-                ${GRID_PAIRS.map(([a]) => outputTop(a)).join('')}
-              </tr>
-              <tr>
+          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix part ${n}: inputs down, outputs across">
+            ${cols}<thead>${head}</thead><tbody>${body}</tbody><tfoot>${tail}</tfoot>
+          </table>
+          </div>`;
+    const heads = `<tr>
               <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
               ${GRID_PAIRS.map(([a]) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
-            </tr></thead>
-            <tbody>${INPUTS.map((c, r) => this.renderInputRow(c, r)).join('')}</tbody>
-            <tfoot>
-              <tr class="wr-pair-foot">
+            </tr>`;
+    const feet = `<tr class="wr-pair-foot">
                 <td class="wr-grid-inn"></td><td class="wr-grid-inm"></td>
                 ${GRID_PAIRS.map(([, b]) => (b < 0 ? `<td colspan="2" class="wr-pair"></td>` : this.renderOutputCell(OUTPUTS[b], b, 'td'))).join('')}
-              </tr>
-              <tr class="wr-mod-foot" aria-hidden="true">
-              ${M498_FOOT}
-              ${GRID_PAIRS.map(([a]) => outputFoot(a)).join('')}
-            </tr></tfoot>
-          </table>
-          </div>
+              </tr>`;
+    // the M498's own two modules and a module per two outputs (WBS · screw, screw at the foot), in both parts
+    return `
+      <div class="wr-rack">
+        <div class="wr-grid-card">
+          ${part(1, rows(0, PART_1), top + heads, foot, PART_1, Math.min(PART_1, IN_POD33))}
+          ${part(2, rows(PART_1, INPUTS.length), top, feet + foot, INPUTS.length - PART_1, Math.max(0, IN_POD33 - PART_1))}
           <!-- The hardware outputs (hidden: every output has its M475A in the Monitoring rack) -->
           ${HW_OUT_MODULE}
         </div>
@@ -1095,6 +1130,8 @@ export class WebRouter {
     // Exclusive 1:1 routing: an output takes one input. Clicking the lit crosspoint
     // clears the output; any other crosspoint replaces its source.
     this.route(row, col, !this.matrix[row][col]);
+    // a router output: the TAP patches the input in at once (sample for sample, at its own timestamp)
+    if (isRouterCol(col)) this.sendRouter(col);
     // Cue / HP goes to its own bus (HW 2), not the room: making its crosspoint is the unmute
     if (col === OUT_CUE && this.matrix[row][col]) this.outMutes[OUT_CUE] = false;
     if (col === OUT_SPEAKERS || col === OUT_CUE) this.syncMonitor(); // the crosspoint is the mute
@@ -1589,18 +1626,28 @@ export class WebRouter {
    * channel colour. Wires pass behind the other crosspoints (broken around their buttons).
    */
   private drawWires(): void {
-    const svg = this.container.querySelector<SVGSVGElement>('.wr-wires:not(.wr-fans)');
-    const wrap = svg?.parentElement;
-    if (!svg || !wrap) return;
+    // each part its own wires (ROUTER 1 / 2): a route crossing from one part to the other runs to that part's edge
+    // and on from the other's
+    this.container.querySelectorAll<HTMLElement>('.wr-wire-wrap').forEach((wrap) => this.drawPartWires(wrap));
+  }
+
+  private drawPartWires(wrap: HTMLElement): void {
+    const svg = wrap.querySelector<SVGSVGElement>(':scope > .wr-wires:not(.wr-fans)');
+    if (!svg) return;
     const box = wrap.getBoundingClientRect();
     if (!box.width) return; // hidden: drawn again when shown
     svg.setAttribute('width', String(wrap.scrollWidth));
     svg.setAttribute('height', String(wrap.scrollHeight));
     // The Rack zooms its modules (CSS zoom): the screen boxes are zoomed, the SVG's own units are not
     const z = (wrap as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
-    const rel = (r: DOMRect) => ({ l: (r.left - box.left) / z, r: (r.right - box.left) / z, t: (r.top - box.top) / z, b: (r.bottom - box.top) / z });
+    // from where the wires' layer sits (inside a border: APK.audio's band over part 2)
+    const o = svg.getBoundingClientRect();
+    const rel = (r: DOMRect) => ({ l: (r.left - o.left) / z, r: (r.right - o.left) / z, t: (r.top - o.top) / z, b: (r.bottom - o.top) / z });
+    const H = wrap.scrollHeight;
     const btns = new Map<string, ReturnType<typeof rel>>();
-    this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => btns.set(`${b.dataset.row},${b.dataset.col}`, rel(b.getBoundingClientRect())));
+    wrap.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => btns.set(`${b.dataset.row},${b.dataset.col}`, rel(b.getBoundingClientRect())));
+    const here = INPUTS.map((_, r) => !!wrap.querySelector(`#wrInStrip${r}`));
+    const first = here.indexOf(true);
     const GAP = 3;
     // A straight run from a to b on one axis, with gaps where buttons sit on it.
     const run = (fixed: number, a: number, b: number, holes: [number, number][], horiz: boolean): string => {
@@ -1613,12 +1660,22 @@ export class WebRouter {
       if (b > at) d += horiz ? `M${at},${fixed}H${b}` : `M${fixed},${at}V${b}`;
       return d;
     };
-    const fans = this.container.querySelector<SVGSVGElement>('.wr-fans');
+    const fans = wrap.querySelector<SVGSVGElement>(':scope > .wr-fans');
     if (fans) {
       fans.setAttribute('width', String(wrap.scrollWidth));
-      fans.setAttribute('height', String(wrap.scrollHeight));
-      fans.innerHTML = fanScreens(this.container, rel, (r) => this.isInputLive(r)).join('');
+      fans.setAttribute('height', String(H));
+      fans.innerHTML = fanScreens(wrap, rel, (r) => this.isInputLive(r)).join('');
     }
+    // an output's meter: in this part (its box), else past this part's top (a top meter) or foot (a bottom one)
+    const head = (c: number) => {
+      const h = wrap.querySelector(`#wrOutStrip${c}`);
+      if (h) return rel(h.getBoundingClientRect());
+      const y = PAIR_SIDE(c) === 'a' ? -2 : H + 2;
+      return { l: 0, r: 0, t: y, b: y };
+    };
+    const colX = (c: number) => { for (const [k, b] of btns) if (k.endsWith(`,${c}`)) return (b.l + b.r) / 2; return null; };
+    const colHoles = (c: number, except?: ReturnType<typeof rel>) =>
+      [...btns].filter(([k, v]) => k.endsWith(`,${c}`) && v !== except).map(([, v]): [number, number] => [v.t, v.b]);
     const paths: string[] = [];
     INPUTS.forEach((_, r) => {
       const strip = this.container.querySelector(`#wrInStrip${r}`);
@@ -1626,9 +1683,24 @@ export class WebRouter {
       if (!strip || !tag) return;
       const colour = getComputedStyle(tag).backgroundColor;
       const live = this.isInputLive(r);
+      const cls = `wr-wire${live ? ' live' : ''}`;
+      const routed = GRID_COLS.filter((c) => this.matrix[r][c] && this.canRoute(r, c));
+      // an input of the other part: only the runs up or down its columns that cross this one
+      if (!here[r]) {
+        const y = r < first ? -2 : H + 2;
+        let d = '';
+        for (const c of routed) {
+          const x = colX(c), hr = head(c);
+          if (x === null) continue;
+          if (hr.t > y) d += run(x, Math.max(0, y), hr.t, colHoles(c), false);
+          else if (hr.b < y) d += run(x, hr.b, Math.min(H, y), colHoles(c), false);
+        }
+        if (d) paths.push(`<path d="${d}" stroke="${colour}" class="${cls}"/>`);
+        return;
+      }
       // from the meters module's edge (the names module is left of it)
-      const s0 = rel((this.container.querySelector(`#wrInMeter${r}`) ?? strip).getBoundingClientRect());
-      const cols = GRID_COLS.filter((c) => this.matrix[r][c] && btns.has(`${r},${c}`));
+      const s0 = rel((wrap.querySelector(`#wrInMeter${r}`) ?? strip).getBoundingClientRect());
+      const cols = routed.filter((c) => btns.has(`${r},${c}`));
       const rowBtns = OUTPUTS.map((_, c) => btns.get(`${r},${c}`)!).filter(Boolean);
       if (!rowBtns.length) return;
       // the row's own centre: its two columns of buttons sit 5 px up and 5 px down of it
@@ -1637,7 +1709,7 @@ export class WebRouter {
       // edge, dim until it makes a crosspoint
       if (!cols.length) {
         const edge = Math.min(...rowBtns.map((b) => b.l));
-        const m = rel((this.container.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
+        const m = rel((wrap.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
         paths.push(`<path d="M${s0.r},${y}H${Math.max(s0.r, Math.min(edge - GAP, m.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
         return;
       }
@@ -1647,14 +1719,13 @@ export class WebRouter {
       for (const c of cols) {
         const b = btns.get(`${r},${c}`)!;
         const x = (b.l + b.r) / 2;
-        const head = this.container.querySelector(`#wrOutStrip${c}`);
-        const hr = head ? rel(head.getBoundingClientRect()) : null;
-        const colBtns = INPUTS.map((_, i) => btns.get(`${i},${c}`)!).filter((v) => v && v !== b).map((v): [number, number] => [v.t, v.b]);
+        const hr = head(c);
+        const holes = colHoles(c, b);
         // Up the column to a top meter, down it to a bottom one (the second output of a module)
-        if (hr && hr.t > b.b) d += run(x, b.b + GAP, hr.t, colBtns, false);
-        else d += run(x, hr ? hr.b : 0, b.t - GAP, colBtns, false);
+        if (hr.t > b.b) d += run(x, b.b + GAP, Math.min(H, hr.t), holes, false);
+        else d += run(x, Math.max(0, hr.b), b.t - GAP, holes, false);
       }
-      paths.push(`<path d="${d}" stroke="${colour}" class="wr-wire${live ? ' live' : ''}"/>`);
+      paths.push(`<path d="${d}" stroke="${colour}" class="${cls}"/>`);
     });
     svg.innerHTML = paths.join('');
   }

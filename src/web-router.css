@@ -1147,6 +1147,9 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 #routerStage .wr-grid-card { container-type: normal; flex-wrap: wrap; align-content: flex-start; overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
 #routerStage .wr-grid-card::-webkit-scrollbar { display: none; }
 #routerStage .wr-grid-card > .wr-wire-wrap { zoom: var(--rack-z, 1); height: 574.2px; }
+/* two parts (ROUTER 1 / 2): each its own rows (--wr-n on the part), its head or foot meters and both module ends */
+#routerStage .wr-grid-card > .wr-wire-wrap { --wr-head: 150px; }
+#routerStage.wr-tap-off .wr-wire-wrap, #routerStage .wr-tap-off .wr-wire-wrap { --wr-n: max(1, var(--wr-n-off)) !important; }
 #routerStage .wr-wire-wrap > .wr-grid { height: 574.2px; }
 #routerStage .wr-grid { --wr-row: calc((574.2px - var(--wr-head)) / var(--wr-n)); }
 /* the input module's meters take half its width (a ratio too), its names the other half */
