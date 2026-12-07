@@ -9,7 +9,8 @@ import type { RouterChannel } from './types';
 import { GRID_COLS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, PAIR_SIDE, SHORT_OUT } from './kit';
 
 /** The module's head (first output `a`): a screw. */
-export const outputTop = (a: number): string => `<th colspan="2" class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></th>`;
+/** (the switchers are the POD02, user, 2026-12-06: "called these switchers POD02 switchers") */
+export const outputTop = (a: number): string => `<th colspan="2" class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
 
 /** The module's foot (first output `a`): a screw. */
 export const outputFoot = (a: number): string => `<td colspan="2" class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></td>`;

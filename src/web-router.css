@@ -1028,7 +1028,7 @@ body .wr-mix-meter .p22-bg { fill: #08090b; }
 #routerStage .wr-grid-out-head, #hardwareStage .wr-grid-out-head { width: 86px; }
 /* every column a module face: M498 trim down both edges */
 #routerStage .wr-grid > * > tr > *, #hardwareStage .wr-grid > * > tr > * {
-  --m498-trim: linear-gradient(90deg, #fff 0%, #d2d6da 45%, #9ca2a8 55%, #e4e7ea 100%);
+  --m498-trim: var(--wbs-ext-trim, linear-gradient(90deg, #fff 0%, #d2d6da 45%, #9ca2a8 55%, #e4e7ea 100%));
   background:
     var(--m498-trim) left top / 4px 100% no-repeat,
     var(--m498-trim) right top / 4px 100% no-repeat,
