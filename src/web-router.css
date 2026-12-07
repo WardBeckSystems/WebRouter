@@ -1359,3 +1359,12 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 #routerStage .wr-grid-two .wr-in-sel .wr-rx8-alias { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
 .wr-wire.wr-snake { opacity: 0.3; }
 .wr-wire.wr-snake.live { opacity: 0.8; }
+/* silk screen arrows beside the crosspoints (user, 2026-12-07: "a silk screen arrow pointing up for odd down for
+   even"): the module's first (odd) output is up at its top, the second (even) down at its foot */
+.wr-grid > tbody > tr > :is(.wr-pa, .wr-pb) .wr-matrix-btn { position: relative; }
+.wr-grid > tbody > tr > :is(.wr-pa, .wr-pb) .wr-matrix-btn::after {
+  position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none;
+  font: 900 14px/1 'Helvetica Neue', Helvetica, Arial, sans-serif; color: var(--wbs-ink, #e6e9ec); opacity: 0.9;
+}
+.wr-grid > tbody > tr > .wr-pa .wr-matrix-btn::after { content: '↑'; right: calc(100% + 3px); }
+.wr-grid > tbody > tr > .wr-pb .wr-matrix-btn::after { content: '↓'; left: calc(100% + 3px); }
