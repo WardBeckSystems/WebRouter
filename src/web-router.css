@@ -1378,3 +1378,8 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 #routerStage .wr-sq-tag .wr-out-tagrow { margin: 0; gap: 4px; min-width: 0; }
 #routerStage .wr-sq-tag .wr-strip-tag { font-size: 0.54rem; line-height: 1.3; padding: 0 4px; margin: 0; flex: none; }
 #routerStage .wr-sq-tag .wr-strip-name { color: #e6eaee; font-size: 0.56rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* a piece of masking tape on an output meter's black (user, 2026-12-08): bare, the room right of the name takes the
+   click; taped, the tape takes the name's place (the 400 Hz and MXL names stay: they are keys) */
+.wr-sq-tag .mtape-chinbox { flex: 1 1 0; min-width: 10px; align-self: stretch; }
+.wr-sq-tag .wr-out-tagrow:has(.mtape-chin) span.wr-strip-name { display: none; }
+.wr-sq-tag .mtape-chinbox .mtape-chin { font-size: 0.56rem; }

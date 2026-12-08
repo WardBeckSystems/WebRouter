@@ -45,7 +45,8 @@ const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
 import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml } from './receiver';
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens } from './m498';
-import { outputTop, outputFoot, crosspointCells, outputCell } from './output-module';
+import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
+import { chinClick } from '../../src/modules/masking-tape';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
 import { Rx8, rx8Module, renderAlias, askAlias } from './rx8';
 
@@ -837,6 +838,8 @@ export class WebRouter {
       const t = e.target as HTMLInputElement;
       if (t.dataset?.outLevel !== undefined) this.setSpeakerLevel(parseFloat(t.value));
     });
+    // a piece of masking tape on an output meter's black (output-module.ts outTapes)
+    root.addEventListener('click', (e) => { chinClick(e, outTapes); }, true);
     root.addEventListener('keydown', (e) => {
       const al = (e.target as HTMLElement).closest<HTMLElement>('[data-in-alias]');
       if (!al || (e.key !== 'Enter' && e.key !== ' ')) return;

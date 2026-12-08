@@ -6,6 +6,7 @@
  */
 
 import type { RouterChannel } from './types';
+import { chinHtml, tapeStore } from '../../src/modules/masking-tape';
 import { GRID_COLS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, PAIR_SIDE, SHORT_OUT } from './kit';
 
 /** The module's head (first output `a`): a screw. */
@@ -35,6 +36,9 @@ export function outName(idx: number, pod33LowHz: 400 | 100): string {
       : `<span class="wr-strip-name">${SHORT_OUT[idx]}</span>`;
 }
 
+/** The tapes on the output meters' black (user, 2026-12-08: "ditto this... masking tape"): a click on the black puts one on. */
+export const outTapes = tapeStore('xtm.router');
+
 /** A module's meter: each output's square VU with its tag and name on the case's black. */
 export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', pod33LowHz: 400 | 100, meter: (overlay: string) => string): string {
   const tag = c.pill === 'mxl'
@@ -44,7 +48,7 @@ export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', pod
     <${cell} colspan="2" class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
       <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
         <!-- the meter's label and its output's name on the black of its case (user, 2026-12-07: "put the DOTS over top of the black") -->
-        ${meter(`<div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}</div>`)}
+        ${meter(`<div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}${chinHtml(outTapes, `out${idx}`)}</div>`)}
         ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends, shown when it has more than two"></div>` : ''}
       </div>
     </${cell}>`;
