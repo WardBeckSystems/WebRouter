@@ -11,12 +11,20 @@
  * transmitter (.23 … .30), named by the alias (s=) and saying what it carries (i=); nothing picked = all three stop.
  * The alias is the receiver's name everywhere it shows: the AMS-81s' pickers (which list the eight lines), the
  * router, the transmitter.
+ *
+ * Two racks of receivers after it (user, 2026-12-08: "I would like 2 racks of recievers", "16... so 8 and 8", "they
+ * should have red drop down selectors, then a vu meter set then a AMS button"): RX 1 … RX 16, a module each (rxModules):
+ * the red picker (lines 1-8 the RX-8's own, the same choice), the stream's micro POD-22 bars, and the AMS key that
+ * puts the line on CH 8, the AMS-81 and its faders in the first rack (lit while it is there, one line at a time).
+ * The TAP receives sixteen (rx1 … rx16), each folded and sent (.23 … .30, .45 … .52).
  */
 import { rxPickerHtml, type RxStream } from './receiver';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 
+/** the RX-8 module's lines; every line, the two racks' */
 export const RX8 = 8;
+export const RX_LINES = 16;
 /** The TAP slot, its received flow and its AMS-81 fold-down, line `n` (0-7). */
 export const rx8Slot = (n: number) => `rx${n + 1}`;
 export const rx8Fold = (n: number) => `wbs-rx${n + 1}-ams81`;
@@ -25,7 +33,8 @@ const CHOICE_KEY = 'wr.rx8Choice';
 const ALIAS_KEY = 'wr.rx8Alias';
 /** a user's name for a line: 8 characters of yellow dot matrix (shared with the M498's inputs) */
 export const ALIAS_COLS = 8;
-const lines = [...Array(RX8).keys()];
+const lines = [...Array(RX_LINES).keys()];
+const rx8Lines = [...Array(RX8).keys()];
 
 /** A yellow alias screen (`attr` its data attribute, line `n`, `who` for its labels): the RX-8's and the M498's. */
 export function aliasHtml(attr: string, n: number, who: string): string {
@@ -47,11 +56,22 @@ export function askAlias(title: string, value: string, others: string[], done: (
 export function rx8Module(): string {
   return `<section class="wbs-mod wr-rx8" aria-label="RX-8: eight receivers, each folded to stereo and sent">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-8</span></div>
-    <div class="wr-rx8-lines">${lines.map((n) => `<div class="wr-rx8-line">
+    <div class="wr-rx8-lines">${rx8Lines.map((n) => `<div class="wr-rx8-line">
       <select class="wr-rx8-pick" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">Choose a stream…</option></select>
       <div class="wr-rx8-row">${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}<button type="button" class="wr-rx8-ch" data-rx8-ch="${n}" aria-label="RX ${n + 1}: the router channel that listens to it" title="RX ${n + 1} on the router: none, CH 8 (the AMS-81), CH 9">–</button></div>
     </div>`).join('')}</div>
   </section>`;
+}
+
+/** The two racks: RX 1 … RX 16, each a red picker, its stream's bars (`data-rx-meters`, filled by the host) and its
+ *  AMS key. The first of each eight starts a rack of its own (rack-ratio.ts). */
+export function rxModules(): string {
+  return lines.map((n) => `<section class="wbs-mod wr-rxl"${n % 8 ? '' : ' data-rack-break="rack"'} aria-label="RX ${n + 1}: its stream, its meters, the AMS-81">
+    <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-${n + 1}</span></div>
+    <select class="wr-rx8-pick wr-rxl-pick" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">Choose a stream…</option></select>
+    <div class="wr-rxl-meters" data-rx-meters="wbs-rx${n + 1}" title="RX ${n + 1}: every channel it receives, in pairs">${[...Array(8).keys()].map((c) => `<i data-meter-ch="${c}"></i>`).join('')}</div>
+    <button type="button" class="wbs-key wr-rxl-ams" data-rx8-ams="${n}" aria-pressed="false" title="RX ${n + 1} to the AMS-81 and its faders (CH 8): POST /api/receiver {slot: network, …its stream}">AMS</button>
+  </section>`).join('');
 }
 
 /** What the RX-8 needs from the router. */
@@ -74,10 +94,10 @@ interface LineState { active: boolean; ref?: string; error?: string | null; hint
 
 /** The RX-8's state: each line's stream and alias, and what the TAP says. */
 export class Rx8 {
-  private choice: string[] = Array(RX8).fill('');
-  private alias: string[] = Array(RX8).fill('');
+  private choice: string[] = Array(RX_LINES).fill('');
+  private alias: string[] = Array(RX_LINES).fill('');
   private st: LineState[] = lines.map(() => ({ active: false }));
-  private startedAt: number[] = Array(RX8).fill(0);
+  private startedAt: number[] = Array(RX_LINES).fill(0);
   private key = '';
 
   constructor(private el: HTMLElement, private host: Rx8Host) {
@@ -127,6 +147,17 @@ export class Rx8 {
       const next = on.includes(8) ? -1 : on.includes(7) ? 8 : 7;
       for (const idx of on) this.host.assign(idx, '');
       if (next > 0) this.host.assign(next, ref);
+      this.host.changed();
+    });
+    // a receiver's AMS key: its line on CH 8 (the AMS-81 and its faders), pressed again off; CH 8 takes one stream,
+    // so one key lit
+    el.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rx8-ams]');
+      if (!b) return;
+      const ref = this.choice[+b.dataset.rx8Ams!];
+      if (!ref) return;
+      const on = this.host.channels(ref).includes(7);
+      this.host.assign(7, on ? '' : ref);
       this.host.changed();
     });
     el.addEventListener('click', rename);
@@ -207,13 +238,22 @@ export class Rx8 {
     const fresh = key !== this.key;
     this.key = key;
     lines.forEach((n) => {
-      const sel = this.el.querySelector<HTMLSelectElement>(`[data-rx8-pick="${n}"]`);
-      if (sel && fresh && document.activeElement !== sel) {
-        sel.innerHTML = rxPickerHtml(all, this.host.streams(), this.host.mxl(), this.choice[n], () => '');
-        sel.value = this.choice[n];
-      }
       const st = this.st[n];
-      if (sel) sel.title = st.error ? `RX ${n + 1}: ${st.error}` : st.hint ? `RX ${n + 1}: ${st.hint}` : `RX ${n + 1}: the stream it receives`;
+      this.el.querySelectorAll<HTMLSelectElement>(`[data-rx8-pick="${n}"]`).forEach((sel) => {
+        if (fresh && document.activeElement !== sel) {
+          sel.innerHTML = rxPickerHtml(all, this.host.streams(), this.host.mxl(), this.choice[n], () => '');
+          sel.value = this.choice[n];
+        }
+        sel.title = st.error ? `RX ${n + 1}: ${st.error}` : st.hint ? `RX ${n + 1}: ${st.hint}` : `RX ${n + 1}: the stream it receives`;
+      });
+      const ams = this.el.querySelector<HTMLButtonElement>(`[data-rx8-ams="${n}"]`);
+      if (ams) {
+        const lit = !!this.choice[n] && this.host.channels(this.choice[n]).includes(7);
+        ams.classList.toggle('on', lit);
+        ams.setAttribute('aria-pressed', String(lit));
+        ams.disabled = !this.choice[n];
+        ams.closest('.wr-rxl')?.classList.toggle('wr-rxl-live', !!this.choice[n] && st.active);
+      }
       // a fault: the alias screen blinks the yellow alarm, the message its tooltip (the dot alarm rule)
       const al = this.el.querySelector(`[data-rx8-alias="${n}"]`);
       renderAlias(al, this.alias[n], this.choice[n] ? st.error : null);

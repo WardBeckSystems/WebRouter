@@ -1402,3 +1402,14 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 .wr-rx-pair .wr-ams-mod .wr-pg.pgf + .wr-mix-meter, .wr-rx-pair .wr-ams-mod .wr-mix-fm:has(.pgf) .wr-mix-meter { margin-left: 3px; }
 .wr-pg.pgf .pgf-cap { z-index: 2; }
 .wr-elma .ir-skirt { stroke: #3a3e44; stroke-width: 0.5; }
+
+/* ───── RX 1 … RX 16 (rx8.ts rxModules): two racks of receivers after the RX-8 (user, 2026-12-08) ─────
+   Top to bottom: the red picker, the stream's bars in pairs (1 2 · 3 4 · 5 6 · 7 8), the AMS key (lit = on CH 8). */
+.wr-rx-pair.wbs-bay .wbs-mod.wr-rxl { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.wr-rxl .dm-select { flex: none; min-width: 0; height: calc(var(--wbs-row, 22px) - 3px); }
+.wr-rxl-meters { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px 4px; padding: 4px 2px; background: #08090b; border-radius: 2px; }
+.wr-rxl-meters .p22m-pair { min-width: 0; min-height: 0; display: flex; justify-content: center; }
+.wr-rxl-meters .p22m-pair svg { display: block; height: 100%; width: auto; max-width: 100%; }
+.wr-rxl .wr-rxl-ams { flex: none; height: calc(var(--wbs-row, 22px) + 4px); }
+.wr-rxl .wr-rxl-ams:disabled { opacity: 0.35; cursor: default; }
+.wr-rxl:not(.wr-rxl-live) .wr-rxl-meters { opacity: 0.55; }

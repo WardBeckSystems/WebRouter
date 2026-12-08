@@ -48,7 +48,7 @@ import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
 import { chinClick } from '../../src/modules/masking-tape';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
-import { Rx8, rx8Module, renderAlias, askAlias } from './rx8';
+import { Rx8, rx8Module, rxModules, renderAlias, askAlias } from './rx8';
 
 /** The M498 inputs' aliases (localStorage; the XTM's INPUT captions read the same key: src/app/input-assign.ts) */
 const IN_ALIAS_KEY = 'wr.inAlias';
@@ -303,7 +303,8 @@ export class WebRouter {
     // one AMS-81, CH 8's: the RX-8 picks the eight streams and that AMS-81 mixes the one it is on; CH 9 (MoIP) has no
     // module of its own here, it is set on the RX-8's lines (user, 2026-12-06: "only need ch8 i guess... ch9 can be
     // displayed under the second input beside the name" … "the second page is not needed as this handles the mixing
-    // for 8"): one rack, no "receivers 2"
+    // for 8"); then two racks of receivers, RX 1-8 and RX 9-16 (user, 2026-12-08: "I would like 2 racks of recievers",
+    // "16... so 8 and 8"), each line a picker, its bars and its AMS key into this AMS-81
     const rows = Object.keys(RECEIVERS).filter((k) => +k === RX_AMS).map((k) => {
       const idx = +k;
       const c = INPUTS[idx];
@@ -316,8 +317,8 @@ export class WebRouter {
     }).join('<i class="wbs-spacer" aria-hidden="true"></i>');
     // Only modules (docs/MODULE-CONTRACT.md): the RX-8 first (slot 1), then each receiver its stream module, its AMS-81 meters, its mixer
     const rx8 = `<section class="wr-grid-card wr-rx8-card" aria-label="RX-8">${rx8Module()}</section><i class="wbs-spacer" aria-hidden="true"></i>`;
-    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the flow each one listens to">${rx8}${rows}</div>`;
-    this.rx8 = new Rx8(el.querySelector<HTMLElement>('.wr-rx8')!, {
+    el.innerHTML = `<div class="wr-rx-pair wbs-bay" aria-label="Receivers: the flow each one listens to">${rx8}${rows}${rxModules()}</div>`;
+    this.rx8 = new Rx8(el.querySelector<HTMLElement>('.wr-rx-pair')!, {
       daemonUrl: () => this.daemonUrl,
       all: () => this.rxAll(),
       streams: () => this.rxStreams,
@@ -338,9 +339,8 @@ export class WebRouter {
     });
     // The channel meters beside the eye: the host builds them and hands back a per-frame update
     if (meters) {
-      const ticks = [...el.querySelectorAll<HTMLElement>('[data-rx-meters]')].map((h) => meters(h, h.dataset.rxMeters!));
-      // lazy: a frame loop only while the receivers are on screen
-      shownFrames(el, () => ticks.forEach((t) => t()));
+      // lazy: each set of bars its own frame loop, only while it is on screen (the second rack on its own tab)
+      el.querySelectorAll<HTMLElement>('[data-rx-meters]').forEach((h) => { const t = meters(h, h.dataset.rxMeters!); shownFrames(h, () => t()); });
     }
     if (drawEye) {
       shownEvery(el, 100, () => el.querySelectorAll<HTMLCanvasElement>('[data-rx-eye]').forEach((cv) => drawEye(cv, cv.dataset.rxEye!)));
