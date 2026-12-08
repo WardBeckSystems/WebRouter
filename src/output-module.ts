@@ -35,19 +35,17 @@ export function outName(idx: number, pod33LowHz: 400 | 100): string {
       : `<span class="wr-strip-name">${SHORT_OUT[idx]}</span>`;
 }
 
-/** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
-export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', pod33LowHz: 400 | 100, meter: string): string {
+/** A module's meter: each output's square VU with its tag and name on the case's black. */
+export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', pod33LowHz: 400 | 100, meter: (overlay: string) => string): string {
   const tag = c.pill === 'mxl'
     ? `<button type="button" class="wr-strip-tag wr-pill-mxl wr-btn-open-flow" data-open-flow="${idx}" title="Open the ${c.name} MXL transmitter">${c.tag}</button>`
     : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`;
   return `
     <${cell} colspan="2" class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
       <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
-        <!-- the meter's label and its output's name on its outer side, with the meter (user, 2026-12-03) -->
-        ${cell === 'th' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}</div>` : ''}
-        ${meter}
+        <!-- the meter's label and its output's name on the black of its case (user, 2026-12-07: "put the DOTS over top of the black") -->
+        ${meter(`<div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}</div>`)}
         ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends, shown when it has more than two"></div>` : ''}
-        ${cell === 'td' ? `<div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}</div>` : ''}
       </div>
     </${cell}>`;
 }

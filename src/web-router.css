@@ -1368,3 +1368,13 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 }
 .wr-grid > tbody > tr > .wr-pa .wr-matrix-btn::after { content: '↑'; right: calc(100% + 3px); }
 .wr-grid > tbody > tr > .wr-pb .wr-matrix-btn::after { content: '↓'; left: calc(100% + 3px); }
+
+/* The strips' meter: the small square VU (user, 2026-12-07: "we should use the little black meter for these"), square,
+   as wide as its strip allows; the output's tag and name on the black of the case under the window ("put the DOTS
+   over top of the black"), light on black in every theme */
+.wr-theme-meters-wrap.wr-sq-meter { position: relative; width: 100%; max-width: 150px; aspect-ratio: 1; margin: 0 auto; }
+.wr-sq-meter > svg { width: 100%; height: 100%; display: block; }
+.wr-sq-tag { position: absolute; left: 7%; right: 7%; top: 78%; bottom: 6%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#routerStage .wr-sq-tag .wr-out-tagrow { margin: 0; gap: 4px; min-width: 0; }
+#routerStage .wr-sq-tag .wr-strip-tag { font-size: 0.54rem; line-height: 1.3; padding: 0 4px; margin: 0; flex: none; }
+#routerStage .wr-sq-tag .wr-strip-name { color: #e6eaee; font-size: 0.56rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

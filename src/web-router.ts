@@ -26,7 +26,8 @@ import {
   type WebRouterLevels,
   type WebRouterOptions,
 } from './types';
-import { PIVOT_L, PIVOT_R, PIVOT_Y, clampDb, renderArtMeterPair, renderMeterPair, vuDbToAngle, artTemplate, type MeterArt } from './vu-meter';
+import { clampDb, renderSquareMeterPair, sqAngle, SQ_PIVOT } from './vu-meter';
+import { installKnobDefs } from '../../src/modules/insert-rack';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { shownFrames, shownEvery, isShown } from '../../src/modules/visible-loop';
@@ -207,12 +208,6 @@ export class WebRouter {
   /** CH 1: the sound card input it plays ('' = the default input), remembered per browser. */
   scDevice = '';
   private scInputs: { id: string; label: string }[] = [];
-  private meterArt?: () => MeterArt | null;
-  /** The host's meter, once it exists: every strip shows it in miniature. */
-  private art: MeterArt | null = null;
-  private artTries = 0;
-  /** The host meter element the strip copies were made from (a rebuild replaces it). */
-  private artSrc: Element | null = null;
   private wireFrame = 0;
   /** The API card's resolver is registered once, however often the router is mounted again. */
   private apiHover = false;
@@ -226,7 +221,6 @@ export class WebRouter {
     this.onOpenReceivers = opts.onOpenReceivers;
     this.onMeterInput = opts.onMeterInput;
     this.onPlayFlow = opts.onPlayFlow;
-    this.meterArt = opts.meterArt;
     try { this.rxChoice = JSON.parse(localStorage.getItem('wr.rxChoice') || '{}') || {}; } catch { /* private window */ }
     try { this.scDevice = localStorage.getItem('wr.scDevice') || ''; } catch { /* private window */ }
     try { const a = JSON.parse(localStorage.getItem(IN_ALIAS_KEY) || '[]'); if (Array.isArray(a)) this.inAlias = INPUTS.map((_, i) => String(a[i] ?? '')); } catch { /* private window */ }
@@ -236,6 +230,7 @@ export class WebRouter {
 
   /** Render the router into its container and wire events. */
   mount(): this {
+    installKnobDefs(); // the square VU's gradients (its card, lamp, case), once in the document
     this.container.innerHTML = this.renderHtml();
     this.dotNames(this.container);
     const q = (sel: string) => this.container.querySelector(sel) as Element;
@@ -250,7 +245,6 @@ export class WebRouter {
     this.tabInfoEl = q('#wrTabInfo');
     this.tabKey = '';
     this.rxKey = '';
-    this.fillArt();
     this.attachEvents();
     this.refresh();
     this.built = true;
@@ -769,20 +763,12 @@ export class WebRouter {
   /** Row header = the input strip: tag · name · level, VU pair, ENGAGE. The crosspoints follow. */
   private renderInputRow(c: RouterChannel, idx: number): string {
     return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
-      ${m498Cells(c, idx, !!this.art, this.meterPair('wrIn', idx))}${crosspointCells(c, idx)}</tr>`;
+      ${m498Cells(c, idx, true, this.meterPair('wrIn', idx))}${crosspointCells(c, idx)}</tr>`;
   }
 
   /** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
   private renderOutputCell(c: RouterChannel, idx: number, cell: 'th' | 'td' = 'th'): string {
-    return outputCell(c, idx, cell, this.pod33LowHz, this.meterPair('wrOut', idx));
-  }
-
-  /** Put a copy of the host's meter into every strip. */
-  private fillArt(): void {
-    if (!this.art) return;
-    const t = artTemplate(this.art);
-    this.artSrc = t?.src ?? null;
-    this.container.querySelectorAll('.wr-art-slot').forEach((slot) => slot.replaceChildren(...(t ? [t.tpl.cloneNode(true)] : [])));
+    return outputCell(c, idx, cell, this.pod33LowHz, (over) => this.meterPair('wrOut', idx, over));
   }
 
   /** A receiver row's bar per channel (5.1 / 7.1 named by speaker), shown only when its stream has more than two. */
@@ -806,35 +792,23 @@ export class WebRouter {
    * per-frame redraw.
    */
   refToneMeter(host: HTMLElement, n: number): () => void {
-    let built: MeterArt | null | undefined;
     let l: Element | null = null, r: Element | null = null, p: Element | null = null;
-    const build = () => {
-      built = this.art;
-      host.innerHTML = this.meterPair('wrRef', n);
-      if (this.art) {
-        const t = artTemplate(this.art);
-        host.querySelector('.wr-art-slot')?.replaceChildren(...(t ? [t.tpl.cloneNode(true)] : []));
-      }
-      l = host.querySelector(`#wrRefNeedleL${n}`);
-      r = host.querySelector(`#wrRefNeedleR${n}`);
-      p = host.querySelector(`#wrRefNeedleP${n}`);
-    };
     return () => {
-      // The Ref Tones tab can be opened before the routing tab ever was: fetch the console's meter art
-      // here too, so these meters are never the plain drawing (user, 2026-12-03: "these meters should be styled")
-      if (!this.art && this.meterArt && this.artTries++ % 30 === 0) {
-        const art = this.meterArt();
-        if (art) { this.art = art; if (this.built) this.mount(); }
+      if (!host.firstElementChild) {
+        installKnobDefs();
+        host.innerHTML = this.meterPair('wrRef', n);
+        l = host.querySelector(`#wrRefNeedleL${n}`);
+        r = host.querySelector(`#wrRefNeedleR${n}`);
+        p = host.querySelector(`#wrRefNeedleP${n}`);
       }
-      if (built !== this.art || !host.firstElementChild) build();
       const db: [number, number] = this.pod33Engaged ? this.pod33Db(n) : [-60, -60];
       this.setMeter(l ?? undefined, r ?? undefined, clampDb(db[0]), clampDb(db[1]), p, this.rowPhase(IN_POD33 + n, db, null));
     };
   }
 
-  /** The strip's meter; with the console's meter art the channel ID sits on its black bezel. */
+  /** The strip's meter: the small square VU, `tag` on the black of its case. */
   private meterPair(prefix: string, idx: number, tag = ''): string {
-    return this.art ? renderArtMeterPair(prefix, idx, this.art, tag) : renderMeterPair(prefix, idx);
+    return renderSquareMeterPair(prefix, idx, tag);
   }
 
   // ───────────────────────────── events ─────────────────────────────
@@ -1752,11 +1726,10 @@ export class WebRouter {
   }
 
   private setMeter(l: Element | undefined, r: Element | undefined, dbL: number, dbR: number, p?: Element | null, phase = 0): void {
-    const a = this.art;
-    const ang = (db: number) => (a ? a.angle(db) : vuDbToAngle(db)).toFixed(1);
-    const [xl, xr, y] = a ? [a.pivot[0], a.pivot[0], a.pivot[1]] : [PIVOT_L, PIVOT_R, PIVOT_Y];
+    const ang = (db: number) => sqAngle(db).toFixed(1);
+    const [xl, y] = SQ_PIVOT;
     l?.setAttribute('transform', `rotate(${ang(dbL)} ${xl} ${y})`);
-    r?.setAttribute('transform', `rotate(${ang(dbR)} ${xr} ${y})`);
+    r?.setAttribute('transform', `rotate(${ang(dbR)} ${xl} ${y})`);
     if (p) {
       // PHASE on the face's percentage scale (100% = 0 VU): p% = 20·log10(p) VU, at rest with nothing
       const v = Math.max(0, Math.min(1, phase));
@@ -1963,15 +1936,6 @@ export class WebRouter {
   /** Per-frame hook: move needles from the host's live levels. */
   render(levels?: WebRouterLevels | null): void {
     if (!this.built || !isShown(this.container)) return; // lazy: the needles move only while the router is on screen
-    // The host's meter is built after the router: once it exists, redraw the strips with it.
-    if (this.meterArt && this.artTries++ % 30 === 0) {
-      if (!this.art) {
-        const art = this.meterArt();
-        if (art) { this.art = art; this.mount(); return; }
-      } else if (document.getElementById(this.art.href) !== this.artSrc) {
-        this.fillArt(); // the host rebuilt its meter (power, lamp, style, theme): copy it again
-      }
-    }
     const vuL = levels?.vuDb ? levels.vuDb[0] : -60;
     const vuR = levels?.vuDb ? levels.vuDb[1] : -60;
     const n = this.needles;

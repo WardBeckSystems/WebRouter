@@ -1,4 +1,5 @@
 /*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
+import { squareVuSvg, sqvuNeedle, dialAngle } from '../../src/modules/square-vu';
 /**
  * Stereo broadcast VU meter (SVG) used on every router strip.
  * One face, one scale, three needles on the same pivot: L is black, R is red, PHASE is green
@@ -127,3 +128,23 @@ export function artTemplate(art: MeterArt): { src: Element; tpl: Element } | nul
   }
   return { src, tpl };
 }
+
+/**
+ * The router strips' meter (user, 2026-12-07: "we should use the little black meter for these"): the small square VU
+ * (square-vu.ts) with three needles on its pivot, L black, R red, PHASE green and shorter; `overlay` (the output's
+ * tag and name) sits on the black of the case under the window ("put the DOTS over top of the black").
+ */
+export function renderSquareMeterPair(prefix: string, idx: number, overlay = ''): string {
+  const needles = sqvuNeedle('wr-sq-needle', '#16a34a', 110, `${prefix}NeedleP${idx}`)
+    + sqvuNeedle('wr-sq-needle', '#d92929', 167, `${prefix}NeedleR${idx}`)
+    + sqvuNeedle('wr-sq-needle', '#1c1c1e', 167, `${prefix}NeedleL${idx}`);
+  return `
+    <div class="wr-theme-meters-wrap wr-sq-meter ir-vusq" title="L black · R red · PHASE green">
+      ${squareVuSvg(needles)}
+      ${overlay ? `<div class="wr-sq-tag">${overlay}</div>` : ''}
+    </div>`;
+}
+
+/** The square VU's needle angle for `db` (VU, 0 = 0 VU), about its pivot (200, 252) */
+export const SQ_PIVOT: [number, number] = [200, 252];
+export const sqAngle = (db: number): number => dialAngle(db <= -55 ? -60 : db);
