@@ -173,6 +173,8 @@ export class WebRouter {
   private daemonOnline = false;
   private daemonTimer: number | null = null;
   private bbIdle = 0;
+  /** the transmitter names this page last gave the TAP */
+  private sentNames = new Map<string, string>();
   /** Last local Bit Buddy change: polls just after it may predate the daemon applying it. */
   private bbLocalAt = 0;
 
@@ -507,9 +509,14 @@ export class WebRouter {
       this.sentRoutedFrom = key;
       this.post('/api/aes67', { routed_from: from });
     }
+    // a name goes to the TAP only when this page's own name for it changes (user, 2026-12-07: "exactly"): not each
+    // time the TAP's differs, so two pages (or a TAP that shortens a name) never post it back and forth
     for (const [flow, name] of Object.entries(this.transmitterNames())) {
       const tx = this.tapTx[flow];
-      if (!tx || tx.name === null || tx.name === name) continue; // an older TAP takes no names
+      if (!tx || tx.name === null) continue; // an older TAP takes no names
+      if (this.sentNames.get(flow) === name) continue;
+      this.sentNames.set(flow, name);
+      if (tx.name === name) continue;
       tx.name = name;
       this.post('/api/aes67', { flow_id: flow, name });
     }
