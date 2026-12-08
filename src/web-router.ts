@@ -32,6 +32,7 @@ import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { shownFrames, shownEvery, isShown } from '../../src/modules/visible-loop';
 import type { RouterLink } from './types';
+import { onTapLink } from '../../src/core/local-network';
 import {
   INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW, METERS, NAME_COLS, FAN_COLS, OUT_SPEAKERS, OUT_CUE, GRID_COLS, GRID_PAIRS, PAIR_SIDE,
   OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTS, IN_BITBUDDY, IN_TAB,
@@ -171,12 +172,12 @@ export class WebRouter {
    */
   private daemonOnline = false;
   private daemonTimer: number | null = null;
+  private bbIdle = 0;
   /** Last local Bit Buddy change: polls just after it may predate the daemon applying it. */
   private bbLocalAt = 0;
 
   private needles: { inL: Element[]; inR: Element[]; inP: Element[]; outL: Element[]; outR: Element[]; outP: Element[] } = { inL: [], inR: [], inP: [], outL: [], outR: [], outP: [] };
   private built = false;
-  private rxIdle = 0;
   private kickTimers: number[] = [];
   /** Each output's last meter reading [L, R] in VU dB (the hardware tab shows HW 1 / HW 2). */
   private outDb: [number, number][] = [];
@@ -633,7 +634,16 @@ export class WebRouter {
     };
     poll();
     pollRx();
-    this.daemonTimer = window.setInterval(() => { poll(); if (this.container.offsetParent !== null) this.renderWhat(); if (this.container.offsetParent !== null || this.rxEl?.offsetParent) pollRx(); else if (++this.rxIdle % 7 === 0) pollRx(); }, 1500);
+    // Lazy flow (user, 2026-12-07: "ditto no bit buddy"): the Bit Buddy is asked for only while something showing it
+    // is on screen (the router, its receivers, the XTM-4, the ABS-1); otherwise the flow's own line says whether the
+    // TAP is there, and an offline TAP is looked for every 7th tick (10.5 s).
+    onTapLink((online) => { if (!online && this.daemonOnline) this.goOffline(); });
+    this.daemonTimer = window.setInterval(() => {
+      const shown = isShown(this.container) || (!!this.rxEl && isShown(this.rxEl))
+        || [...document.querySelectorAll('#visualizerStage, #btnToggleBitSpitter')].some((e) => isShown(e));
+      if (shown || (!this.daemonOnline && ++this.bbIdle % 7 === 0)) poll(); if (this.container.offsetParent !== null) this.renderWhat(); // the receivers' and transmitters' lists only while a router, its receivers or the transmitters show
+      if (isShown(this.container) || (!!this.rxEl && isShown(this.rxEl)) || [...document.querySelectorAll('#mxlStage')].some((e) => isShown(e))) pollRx();
+    }, 1500);
   }
 
   /** The router's names on red dot-matrix screens (user, 2026-12-04: "red DOT MATRIX … 16 chars"). */
