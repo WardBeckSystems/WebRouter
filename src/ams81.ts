@@ -9,7 +9,7 @@ import { INPUTS, RECEIVERS, SPEAKERS, CH_COLS } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import type { ApiTarget } from '../../src/app/api-hover';
 import { PG_CAP, installPgDefs } from '../../src/modules/pg-fader';
-import { knobFaceSvg, installKnobDefs } from '../../src/modules/insert-rack';
+import { elmaKnobSvg, installKnobDefs } from '../../src/modules/insert-rack';
 
 /** A receiver's AMS-81 fold-down, as GET /api/ams81 reports it. */
 export interface AmsMix { L: (number | null)[]; R: (number | null)[] }
@@ -64,26 +64,12 @@ export const PG_PLATE = (() => {
     + `</svg>`;
 })();
 /**
- * Elma ø21 mm collet knob (020-4415, black) with its grey cap (040-4615, with line), seen from above at
- * 1.2 px/mm: 15 flutes round the skirt, the cap's line is the pointer. Drawn without ids (many on a page).
+ * The modules' black ribbed Elma knob, the EQs' (insert-rack.ts elmaKnobSvg; user, 2026-12-08: "should be the black elma knobs like
+ * in the eq"; the McCurdy themes draw it as their grey knob, mccurdy-*.css .ir-knob). Its flutes and pointer turn by --rot
+ * on the .wr-pan holding it.
  */
-export const ELMA_KNOB = (() => {
-  const n = 15, R = 10.5, r = 9.6;
-  let d = '';
-  for (let i = 0; i < n; i++) {
-    const a0 = (i / n) * 2 * Math.PI, a1 = ((i + 0.62) / n) * 2 * Math.PI, a2 = ((i + 1) / n) * 2 * Math.PI;
-    const pt = (rad: number, a: number) => `${(rad * Math.sin(a)).toFixed(2)} ${(-rad * Math.cos(a)).toFixed(2)}`;
-    d += `${i ? 'L' : 'M'}${pt(R, a0)} A${R} ${R} 0 0 1 ${pt(R, a1)} Q${pt(r - 0.4, (a1 + a2) / 2)} ${pt(R, a2)} `;
-  }
-  return `<svg class="wr-elma" viewBox="-11.5 -11.5 23 23" aria-hidden="true">`
-    + `<circle r="11.2" fill="rgba(0,0,0,0.35)" cy="0.6"/>`
-    + `<g class="wr-elma-rot"><path d="${d}Z" fill="#141414" stroke="#2c2c2c" stroke-width="0.4"/>`
-    + `<circle r="8.75" fill="#0b0b0b"/><circle r="7.85" fill="#8e8e8e" stroke="#5a5a5a" stroke-width="0.4"/>`
-    + `<path d="M0 -7.6 V-3.2" stroke="#1a1a1a" stroke-width="1.1" stroke-linecap="round"/></g>`
-    + `<path d="M-6.6 -4.2 A7.85 7.85 0 0 1 4.6 -6.4" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="0.7" stroke-linecap="round"/>`
-    + `<path d="M-9.6 -3.4 A10.2 10.2 0 0 1 -3.4 -9.6" fill="none" stroke="rgba(255,255,255,0.25)" stroke-width="0.6" stroke-linecap="round"/>`
-    + `</svg>`;
-})();
+export const ELMA_KNOB = `<span class="wr-elma ir-knob">${elmaKnobSvg('black')}</span>`;
+if (typeof document !== 'undefined') queueMicrotask(installKnobDefs); // the knobs' gradients, wherever they show
 /** Pan -1 … +1 turns the knob -135° … +135°. */
 const elmaSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pan')?.style.setProperty('--rot', `${+t.value * 135}deg`);
 
@@ -94,14 +80,14 @@ const pgSet = (t: HTMLInputElement) => t.closest<HTMLElement>('.wr-pg')?.style.s
 /** One AMS-81 channel strip, built once (renderAms sets its values): the fader with the channel's meter
  *  right beside it (the host's micro POD-22 fills `data-meter-ch`), the pan, CH ON and the number. */
 /* the M470F's P&G fader and the M462's knob (user, 2026-12-08: "should be the same faders and knobs as the eq M462 and
-   the fader of the M470F"): src/modules/pg-fader.ts, insert-rack.ts knobFaceSvg; the scale is the AMS-81's own */
+   the fader of the M470F"): src/modules/pg-fader.ts, ELMA_KNOB; the scale is the AMS-81's own */
 const AMS_SCALE = `<span class="pgf-scale" aria-hidden="true">${([[15, '+15'], [10, '+10'], [5, '+5'], [0, '0'], [-5, '5'], [-10, '10'], [FADER_OFF, '∞']] as [number, string][])
   .map(([db, t]) => `<b style="--at:${pgPos(db).toFixed(3)}"${t === '∞' ? ' class="pgf-inf"' : ''}>${t}</b>`).join('')}</span>`;
 export const mixStrip = (c: number, meter: boolean) => `<div class="wr-mix-ch wr-mix-none" data-mix-ch="${c + 1}" data-on="">
   <span class="wr-mix-db"></span>
   <div class="wr-mix-fm"><div class="wr-pg pgf" style="--pos:${pgPos(FADER_OFF)}">${AMS_SCALE}<i class="pgf-slot" aria-hidden="true"></i>${PG_CAP}
     <input type="range" class="pgf-range wr-mix-fader" data-mix="lvl" min="${FADER_OFF}" max="${AMS_MAX}" step="0.5" value="${FADER_OFF}" aria-label="Channel ${c + 1} level" title="Channel ${c + 1} level (bottom = off; double-click: 0 dB)" disabled></div>${meter ? `<div class="wr-mix-meter" data-meter-ch="${c}" aria-hidden="true"></div>` : ''}</div>
-  <div class="wr-pan wr-pan-ir" style="--rot:0deg">${knobFaceSvg('black')}
+  <div class="wr-pan" style="--rot:0deg">${ELMA_KNOB}
     <input type="range" class="wr-mix-pan" data-mix="pan" min="-1" max="1" step="0.05" value="0" aria-label="Channel ${c + 1} pan" title="Channel ${c + 1}: where it leaves, left … right (double-click: centre)" disabled></div>
   <button type="button" class="wr-chon" data-mix-on aria-pressed="false" aria-label="Channel ${c + 1} on" title="Channel ${c + 1} on / off" disabled><span>CH ON</span></button>
   <span class="wr-mix-n">${c + 1}</span>

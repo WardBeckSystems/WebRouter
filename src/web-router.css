@@ -964,7 +964,6 @@ html body .wr-matrix-btn.wr-na .wr-matrix-led { visibility: hidden; }
    (drag left / right) and the keyboard. */
 .wr-pan { --rot: 0deg; position: relative; width: 48px; height: 50px; display: grid; place-items: center; }
 .wr-pan .wr-elma { width: 48px; height: 48px; display: block; pointer-events: none; }
-.wr-elma-rot { transform: rotate(var(--rot)); transform-box: view-box; transform-origin: 0 0; }
 .wr-mix-pan { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
 .wr-pan:has(.wr-mix-pan:focus-visible) { outline: 2px solid #38bdf8; outline-offset: 1px; border-radius: 50%; }
 .wr-mix-none .wr-elma { opacity: 0.5; }
@@ -1391,15 +1390,9 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 .wr-pg.pgf .pgf-scale > b { font-size: 11px; }
 .wr-mix-none .wr-pg.pgf .pgf-cap { filter: grayscale(1) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.6)); }
 .wr-pg.pgf:has(.wr-mix-fader:focus-visible) { outline: none; }
-.wr-pan-ir svg { width: 44px; height: 44px; display: block; pointer-events: none; }
-.wr-pan-ir :is(.ir-flutes, .ir-ptr) { transform: rotate(var(--rot)); transform-box: view-box; transform-origin: 20px 20px; }
-.wr-pan-ir .ir-ticks line { stroke: var(--wbs-ink, #d5dbe0); stroke-width: 0.9; stroke-linecap: round; }
-.wr-pan-ir .ir-shadow { fill: rgba(0, 0, 0, 0.28); }
-.wr-pan-ir .ir-skirt { stroke: #090a0b; stroke-width: 1.1; }
-.wr-pan-ir .ir-flutes line { stroke: #111315; stroke-width: 1.45; }
-.wr-pan-ir .ir-inner { fill: #181b1e; }
-.wr-pan-ir .ir-ptr line { stroke: #ffffff; stroke-width: 1.75; stroke-linecap: round; }
-.wr-mix-none .wr-pan-ir svg { opacity: 0.5; }
+.wr-elma.ir-knob > svg { width: 100%; height: 100%; display: block; }
+.wr-pan .wr-elma .ir-turn { transform: rotate(var(--rot)); transform-box: view-box; transform-origin: 0 0; }
+.wr-elma .ir-ptr line { stroke-width: 1.3; }
 /* the P&G sits between the knob and CH ON (none of the old drawn plate's overhang) */
 .wr-rx-pair .wr-ams-mod .wr-mix-fm { flex: 1 1 auto; min-height: 0; align-items: stretch; }
 .wr-rx-pair .wr-ams-mod .wr-pg.pgf { height: auto !important; margin: 4px 0 8px; width: 52px !important; }
@@ -1408,3 +1401,4 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 .wr-rx-pair .wr-ams-mod .wr-pg.pgf { --slot-x: 62%; width: 46px !important; }
 .wr-rx-pair .wr-ams-mod .wr-pg.pgf + .wr-mix-meter, .wr-rx-pair .wr-ams-mod .wr-mix-fm:has(.pgf) .wr-mix-meter { margin-left: 3px; }
 .wr-pg.pgf .pgf-cap { z-index: 2; }
+.wr-elma .ir-skirt { stroke: #3a3e44; stroke-width: 0.5; }
