@@ -62,6 +62,9 @@ export type { RxStream } from './receiver';
 
 const FLOW_MASTER = 'wbs-flow-master-stereo';
 const FLOW_TONE = 'wbs-flow-ref-tone';
+/** REF n's own flow on the TAP (REF 1 wbs-flow-ref-tone, REF 2 … 4 wbs-flow-ref-tone-2 … -4) */
+const refFlow = (n: number) => (n ? `${FLOW_TONE}-${n + 1}` : FLOW_TONE);
+const POD_ON_KEY = 'wr.pod33.on';
 const FLOW_BITS = 'wbs-flow-bit-spitter';
 
 const PRESETS_4ROW: Record<string, { matrix: boolean[][]; select?: number }> = {
@@ -162,7 +165,16 @@ export class WebRouter {
   }));
   pod33Out = 0;
   bitBuddyConfig: BitBuddyConfig = { ...DEFAULT_BITBUDDY_CONFIG };
-  pod33Engaged = false;
+  /**
+   * Each REF its own generator, on or off by itself (user, 2026-12-09: "none of these should work in partnership with
+   * one another", "they should start on"): all four on until switched off, kept in this browser.
+   */
+  pod33On: boolean[] = (() => {
+    try { const v = JSON.parse(localStorage.getItem(POD_ON_KEY) || 'null'); if (Array.isArray(v) && v.length === POD33_OUTS) return v.map(Boolean); } catch { /* private window */ }
+    return Array.from({ length: POD33_OUTS }, () => true);
+  })();
+  /** any REF on (the reference lock, the Bit Spitter's EXT) */
+  get pod33Engaged(): boolean { return this.pod33On.some(Boolean); }
   /** MXL 3 transmits POD-33 400 Hz or 100 Hz. */
   pod33LowHz: 400 | 100 = 400;
   bitBuddyEngaged = false;
@@ -531,7 +543,7 @@ export class WebRouter {
   /** The TAP went away: stop every generator, drop the routes it carried, back to tab / sound card. */
   private goOffline(): void {
     this.daemonOnline = false;
-    if (this.pod33Engaged) { this.pod33Engaged = false; this.audio?.stopPod33Generator(); }
+    this.audio?.stopPod33Generator();
     if (this.bitBuddyEngaged) { this.bitBuddyEngaged = false; this.audio?.stopBitBuddyGenerator(); }
     this.matrix.forEach((r, i) => r.forEach((on, c) => { if (on && !this.canRoute(i, c)) r[c] = false; }));
     if (this.activeInput >= IN_POD33) this.selectInput(IN_SOUNDCARD);
@@ -548,16 +560,13 @@ export class WebRouter {
         .then((st: { active?: boolean; config?: { pattern?: string }; test_tone?: { active?: boolean } }) => {
           const wasOnline = this.daemonOnline;
           this.daemonOnline = true;
-          if (!wasOnline) { this.syncMonitor(); this.refresh(); } // the full router (and the speakers through HW 1) come back
+          if (!wasOnline) { this.syncMonitor(); this.refresh(); this.pushRefs(); } // the full router (and the speakers through HW 1) come back; the REFs as this page has them
           // The daemon took over: silence the browser copy so it is only heard once.
           if (!wasOnline) this.audio?.stopBitBuddyGenerator();
           const pat = st.config?.pattern as BitBuddyConfig['pattern'] | undefined;
           const patChanged = !!pat && pat !== this.bitBuddyConfig.pattern;
           if (patChanged) this.bitBuddyConfig.pattern = pat!;
           if (Date.now() - this.bbLocalAt < 2000) return;
-          // The daemon's tone outlives a reload: show it as engaged so it can be switched off.
-          const tone = st.test_tone?.active;
-          if (tone !== undefined && tone !== this.pod33Engaged) this.applyPod33(tone);
           if (!!st.active !== this.bitBuddyEngaged) this.applyBitBuddy(!!st.active);
           else if (patChanged) this.refresh();
         })
@@ -877,7 +886,7 @@ export class WebRouter {
         r = host.querySelector(`#wrRefNeedleR${n}`);
         p = host.querySelector(`#wrRefNeedleP${n}`);
       }
-      const db: [number, number] = this.pod33Engaged ? this.pod33Db(n) : [-60, -60];
+      const db: [number, number] = this.pod33On[n] ? this.pod33Db(n) : [-60, -60];
       this.setMeter(l ?? undefined, r ?? undefined, clampDb(db[0]), clampDb(db[1]), p, this.rowPhase(IN_POD33 + n, db, null));
     };
   }
@@ -1018,10 +1027,10 @@ export class WebRouter {
     if (isPod33Row(idx)) {
       const n = idx - IN_POD33;
       return {
-        module: 'POD-33 Reference Tone', does: c.sub, control: `${c.tag} ${c.name}`, value: this.pod33Engaged && this.pod33Out === n ? 'playing' : 'off',
+        module: 'POD-33 Reference Tone', does: c.sub, control: `${c.tag} ${c.name}`, value: this.pod33On[n] ? 'playing' : 'off',
         range: 'restart: true plays it, false stops; channel stereo | left | right | invert',
-        method: 'POST', path: '/api/test_tone', body: { ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[n] }), restart: true },
-        read: '/api/test_tone → active, freq, level_db',
+        method: 'POST', path: '/api/test_tone', body: { ref: n, ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[n] }), restart: true },
+        read: `/api/test_tone → refs[${n}].active, freq, level_db (its flow ${refFlow(n)})`,
       };
     }
     if (idx === IN_BITBUDDY) {
@@ -1109,7 +1118,7 @@ export class WebRouter {
     const a = this.activeInput;
     const on =
       this.matrix[a][OUT_SPEAKERS] ||
-      (this.pod33Engaged && INPUTS.some((_, r) => isPod33Row(r) && this.matrix[r][OUT_SPEAKERS])) ||
+      INPUTS.some((_, r) => isPod33Row(r) && this.pod33On[r - IN_POD33] && this.matrix[r][OUT_SPEAKERS]) ||
       (this.bitBuddyEngaged && this.matrix[IN_BITBUDDY][OUT_SPEAKERS]);
     this.audio.setMonitor(on && !this.outMutes[OUT_SPEAKERS], this.monitorGain());
     // Cue / HP is its own output (the TAP's HW 2), not a second way onto the speakers
@@ -1131,20 +1140,16 @@ export class WebRouter {
     if (this.daemonOnline) {
       try {
         const st = await fetch(`${this.daemonUrl}/api/bitbuddy`, { cache: 'no-store' }).then((r) => r.json());
-        const tone = st?.test_tone ?? {}, c = this.pod33Config;
-        const has = (k: string) => k in tone;
-        const toneWrong = !!tone.active !== this.pod33Engaged || (this.pod33Engaged && (
-          (has('freq') && tone.freq !== c.freq)
-          || (has('freq_r') && (tone.freq_r ?? null) !== (c.freqR ?? null))
-          || (has('level_db') && tone.level_db !== c.levelDb)
-          || (has('channel') && tone.channel !== c.channelMode)
-          || (has('beep_hz') && tone.beep_hz !== (c.beep ?? 0))
-          || (has('beep_left') && tone.beep_left !== !!c.beepLeft)
-          || (has('pps') && (tone.pps ?? 0) !== (c.pps ?? 0))));
-        if (toneWrong) {
-          console.info('[router] POD-33 tone out of step with the TAP: re-sent');
-          this.post('/api/test_tone', { ...this.toneBody(), restart: this.pod33Engaged });
-        }
+        // each REF against the TAP's: on / off, listened to, its setting
+        const refs: Record<string, unknown>[] = st?.test_tone?.refs ?? [];
+        this.pod33Outputs.forEach((_, n) => {
+          const t = refs[n], c = { ...this.pod33Config, ...this.pod33Outputs[n] };
+          if (!t) return;
+          const wrong = !!t.active !== this.pod33On[n] || !!t.listen !== this.listening(n) || (this.pod33On[n] && (
+            t.freq !== c.freq || (t.freq_r ?? null) !== (c.freqR ?? null) || t.level_db !== c.levelDb || t.channel !== c.channelMode
+            || t.beep_hz !== (c.beep ?? 0) || !!t.beep_left !== !!c.beepLeft || (t.pps ?? 0) !== (c.pps ?? 0)));
+          if (wrong) { console.info(`[router] POD-33 REF ${n + 1} out of step with the TAP: re-sent`); this.sendRef(n); }
+        });
         if (!!st?.active !== this.bitBuddyEngaged) {
           console.info('[router] Bit Spitter out of step with the TAP: re-sent');
           this.post('/api/bitbuddy', this.bitBuddyEngaged ? { ...this.bitBuddyPayload(), restart: true } : { active: false });
@@ -1158,9 +1163,10 @@ export class WebRouter {
   }
 
   private hintFlow(): void {
-    const flow = this.bitBuddyEngaged && (this.activeInput === IN_BITBUDDY || !this.pod33Engaged)
+    const ref = isPod33Row(this.activeInput) ? this.activeInput - IN_POD33 : -1;
+    const flow = this.bitBuddyEngaged && (this.activeInput === IN_BITBUDDY || ref < 0)
       ? FLOW_BITS
-      : this.pod33Engaged ? FLOW_TONE : FLOW_MASTER;
+      : ref >= 0 && this.pod33On[ref] ? refFlow(ref) : FLOW_MASTER;
     this.onFlowHint?.(flow);
   }
 
@@ -1260,22 +1266,29 @@ export class WebRouter {
 
   selectInput(idx: number): void {
     if (!this.daemonOnline && idx >= IN_POD33) return; // generators and receivers need the TAP
+    // One input at a time for the Bit Spitter; the POD-33's REFs each run on their own (only the one picked is listened to)
+    const was = this.activeInput;
     this.activeInput = idx;
     this.inputIsFlow = false;
     const audio = this.audio;
     this.resumeAudio();
-    // One input at a time: a generator left running would keep playing under the new input.
-    if (!isPod33Row(idx) && this.pod33Engaged) this.setPod33(false, false);
     if (idx !== IN_BITBUDDY && this.bitBuddyEngaged) this.setBitBuddy(false, false);
     const rxFlow = ROW_RX[idx] !== undefined ? ROW_FLOW(idx) : null;
     if (rxFlow) { this.inputIsFlow = true; this.onPlayFlow?.(rxFlow); this.onFlowHint?.(rxFlow); }
-    else if (isPod33Row(idx)) { this.usePod33Output(idx - IN_POD33); this.setPod33(true, false); }
+    else if (isPod33Row(idx)) {
+      this.usePod33Output(idx - IN_POD33);
+      this.pod33On[idx - IN_POD33] = true; // picked: it plays
+      try { localStorage.setItem(POD_ON_KEY, JSON.stringify(this.pod33On)); } catch { /* private window */ }
+    }
     else if (idx === IN_BITBUDDY) this.setBitBuddy(true, false);
     else if (isRxRow(idx)) this.startReceiver(idx);
     else if (audio) {
       if (idx === IN_SOUNDCARD) Promise.resolve(audio.connectSoundCard(this.scDevice || null)).catch(() => {}); // refused: the input's own lamp says so, not an uncaught error
       else if (idx === 1) audio.connectSystemAudio('browser');
     }
+    // the REF left and the REF picked: listened to or not (the TAP's input bus), the page's own copy
+    for (const r of new Set([was, idx])) if (isPod33Row(r)) this.sendRef(r - IN_POD33);
+    if (isPod33Row(idx) || isPod33Row(was)) this.playLocal();
     this.syncMonitor();
     this.hintFlow();
     this.refresh();
@@ -1524,22 +1537,49 @@ export class WebRouter {
     this.refresh();
   }
 
+  /** The POD-33 the old way (one unit): every REF on or off together. */
   setPod33(on: boolean, sync = true): void {
-    this.bbLocalAt = Date.now();
-    this.applyPod33(on, false);
-    this.post('/api/test_tone', { ...this.toneBody(), restart: on });
+    this.pod33On.forEach((_, n) => this.setPod33Ref(n, on, false));
+    if (sync) { this.syncMonitor(); this.hintFlow(); this.refresh(); }
+  }
+
+  /** REF n on or off by itself (the others untouched): its own flow on the TAP, its own scope and VU. */
+  setPod33Ref(n: number, on: boolean, sync = true): void {
+    if (n < 0 || n >= POD33_OUTS) return;
+    this.pod33On[n] = on;
+    try { localStorage.setItem(POD_ON_KEY, JSON.stringify(this.pod33On)); } catch { /* private window */ }
+    this.sendRef(n);
+    this.playLocal();
+    this.restartSpitterIfExt();
     if (sync) { this.syncMonitor(); this.hintFlow(); this.refresh(); }
     this.kick();
   }
 
-  /** Local POD-33 state (route + browser generator), without telling the daemon. */
-  private applyPod33(on: boolean, sync = true): void {
-    this.pod33Engaged = on;
-    this.route(IN_POD33, OUT_SPEAKERS, on);
-    if (on) this.audio?.startPod33Generator(this.pod33Config);
+  /** The input picked is REF n: the TAP plays it into the input bus too (the others only on their flows). */
+  private listening(n: number): boolean {
+    return this.activeInput === IN_POD33 + n && this.pod33On[n];
+  }
+
+  /** REF n as this page has it, to the TAP. */
+  private sendRef(n: number): void {
+    this.post('/api/test_tone', { ref: n, ...this.toneBody({ ...this.pod33Config, ...this.pod33Outputs[n] }), restart: this.pod33On[n], listen: this.listening(n) });
+  }
+
+  /** Every REF to the TAP (it came back, or a reload). */
+  private pushRefs(): void {
+    this.pod33Outputs.forEach((_, n) => this.sendRef(n));
+  }
+
+  /** The browser's own copy plays the REF picked as the input (while on), nothing else. */
+  private playLocal(): void {
+    const n = this.activeInput - IN_POD33;
+    if (isPod33Row(this.activeInput) && this.pod33On[n]) this.audio?.startPod33Generator({ ...this.pod33Config, ...this.pod33Outputs[n] });
     else this.audio?.stopPod33Generator();
-    this.restartSpitterIfExt();
-    if (sync) { this.syncMonitor(); this.hintFlow(); this.refresh(); }
+  }
+
+  /** Another input took over (the meter keys): the POD-33's REFs keep running, only nothing listens to them here. */
+  quietPod33(): void {
+    this.audio?.stopPod33Generator();
   }
 
   setBitBuddy(on: boolean, sync = true): void {
@@ -1619,7 +1659,7 @@ export class WebRouter {
   /** Play POD-33 output n (0-3): it becomes the output the POD-33 sends, and the POD-33 runs. */
   playPod33Output(n: number): void {
     this.usePod33Output(n);
-    this.setPod33(true);
+    this.setPod33Ref(n, true);
   }
 
   private usePod33Output(n: number): void {
@@ -1637,10 +1677,10 @@ export class WebRouter {
     const out = this.pod33Outputs[n];
     if (!out) return;
     Object.assign(out, patch);
-    if (n === this.pod33Out) {
-      this.setPod33Config(patch);
-      if (this.pod33Engaged) this.post('/api/test_tone', { ...this.toneBody(), restart: true });
-    } else this.refresh();
+    if (n === this.pod33Out) Object.assign(this.pod33Config, patch);
+    if (this.pod33On[n]) this.sendRef(n);
+    if (this.activeInput === IN_POD33 + n) this.playLocal();
+    this.refresh();
   }
 
   /** Update POD-33 settings (restarts the generator if it is running). Frequency, level and
@@ -1649,7 +1689,8 @@ export class WebRouter {
     const { refClock: _ref, ...perOut } = patch;
     Object.assign(this.pod33Outputs[this.pod33Out], perOut);
     Object.assign(this.pod33Config, patch);
-    if (this.pod33Engaged) this.audio?.startPod33Generator(this.pod33Config);
+    if (this.pod33On[this.pod33Out]) this.sendRef(this.pod33Out);
+    this.playLocal();
     this.restartSpitterIfExt();
     this.refresh();
   }
@@ -1692,7 +1733,7 @@ export class WebRouter {
   }
 
   private isInputLive(i: number): boolean {
-    return (i === this.activeInput && !this.externalSource) || (isPod33Row(i) && this.pod33Engaged) || (i === IN_BITBUDDY && this.bitBuddyEngaged);
+    return (i === this.activeInput && !this.externalSource) || (isPod33Row(i) && this.pod33On[i - IN_POD33]) || (i === IN_BITBUDDY && this.bitBuddyEngaged);
   }
 
   /** Sync every button/LED/class to current state. Cheap; called after each change. */
@@ -2094,7 +2135,7 @@ export class WebRouter {
     const rowDb = INPUTS.map((_, i): [number, number] => {
       // A POD-33 output has signal only while the POD-33 runs (if it glows it goes)
       if (ROW_RX[i] !== undefined) return this.srcDb[i] ?? [-60, -60];
-      if (isPod33Row(i)) return this.pod33Engaged ? this.pod33Db(i - IN_POD33) : [-60, -60];
+      if (isPod33Row(i)) return this.pod33On[i - IN_POD33] ? this.pod33Db(i - IN_POD33) : [-60, -60];
       if (this.srcDb[i]) return this.srcDb[i];
       if (i === IN_BITBUDDY && this.bitBuddyEngaged) return this.bitBuddyDb();
       if (i === this.activeInput && !this.externalSource && (i !== IN_TAB || this.tabInfo)) return [vuL, vuR];
@@ -2124,7 +2165,9 @@ export class WebRouter {
         + (o === OUT_SPEAKERS ? 20 * Math.log10(Math.max(1e-3, this.speakerLevel)) : 0);
       let db: [number, number] = [-60, -60];
       if (!this.outMutes[o]) {
-        if ((o === OUT_POD33 || o === OUT_POD33_LOW) && this.pod33Engaged) db = this.pod33Db();
+        // MXL67-2 sends REF 1's own flow; MXL67-3 the low tone (always running)
+        if (o === OUT_POD33 && this.pod33On[0]) db = this.pod33Db(0);
+        else if (o === OUT_POD33_LOW) db = [0, 0];
         else if (o === OUT_BITS && this.bitBuddyEngaged) {
           // The transmitter's L channel blinks on the Bit Spitter's ~0.5 s cycle
           const bits = this.bitBuddyDb();
