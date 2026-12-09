@@ -663,7 +663,9 @@ export class WebRouter {
     this.daemonTimer = window.setInterval(() => {
       const shown = isShown(this.container) || (!!this.rxEl && isShown(this.rxEl))
         || [...document.querySelectorAll('#visualizerStage, #btnToggleBitSpitter')].some((e) => isShown(e));
-      if (shown || (!this.daemonOnline && ++this.bbIdle % 7 === 0)) poll(); if (this.container.offsetParent !== null) this.renderWhat(); // the receivers' and transmitters' lists only while a router, its receivers or the transmitters show
+      // shown: every other tick (3 s; user, 2026-12-09: "why so many calls")
+      ++this.bbIdle;
+      if ((shown && this.bbIdle % 2 === 0) || (!this.daemonOnline && this.bbIdle % 7 === 0)) poll(); if (this.container.offsetParent !== null) this.renderWhat(); // the receivers' and transmitters' lists only while a router, its receivers or the transmitters show
       if (isShown(this.container) || (!!this.rxEl && isShown(this.rxEl)) || [...document.querySelectorAll('#mxlStage')].some((e) => isShown(e))) pollRx();
     }, 1500);
   }
