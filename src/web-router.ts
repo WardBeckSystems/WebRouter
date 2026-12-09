@@ -837,7 +837,7 @@ export class WebRouter {
   private renderInputRow(c: RouterChannel, idx: number, outs: number[], mirror = false): string {
     // the second rack's M498 is the first's mirror: the same selectors (data-in-pick), its own needles (wrInM…)
     return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
-      ${m498Cells(c, idx, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', idx, tag))}${crosspointCells(c, idx, outs)}</tr>`;
+      ${m498Cells(c, idx, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', idx, tag, 'crop'))}${crosspointCells(c, idx, outs)}</tr>`;
   }
 
   /** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
@@ -881,7 +881,7 @@ export class WebRouter {
   }
 
   /** The strip's meter: the small square VU, `tag` on the black of its case. */
-  private meterPair(prefix: string, idx: number, tag = '', short = false): string {
+  private meterPair(prefix: string, idx: number, tag = '', short: boolean | 'crop' = false): string {
     return renderSquareMeterPair(prefix, idx, tag, short);
   }
 

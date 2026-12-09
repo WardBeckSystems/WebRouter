@@ -76,8 +76,9 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   // no name box on the VU (user, 2026-12-09: "delete the overly on the meter"): meter('') above
   // one straight column, none overlapping (user, 2026-12-09: "make this a single row"; was a zigzag)
   const firstCell = container.querySelector<HTMLElement>(`#wrInMeter${rows[0]}`)?.closest('td') as HTMLElement | null;
-  const wide = (firstCell ? firstCell.clientWidth : 175) - 16;
-  const h = Math.max(24, Math.min(150, wide, (b - a) / n - 4));
+  const wide = (firstCell ? firstCell.clientWidth : 175) - 6;
+  // the short VU (4:3, cropped: user, 2026-12-09 "can we crop these an redice the padding"): as tall as the spacing
+  const h = Math.max(24, Math.min(150, wide * 0.7, (b - a) / n - 2));
   const step = n > 1 ? (b - a - h) / (n - 1) : 0;
   const swing = 0;
   if (container.style.getPropertyValue('--wr-fan-h') !== `${h.toFixed(0)}px`) container.style.setProperty('--wr-fan-h', `${h.toFixed(0)}px`);
@@ -99,7 +100,7 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
     if (!m) return;
     const s = rel(strip.getBoundingClientRect());
     const x0 = s.r, y0 = want, x1 = m.l - 2, y1 = (m.t + m.b) / 2, mx = (x0 + x1) / 2;
-    lines.push(`<path class="wr-fan${isLive(r) ? ' live' : ''}" d="M${x0.toFixed(1)},${y0.toFixed(1)}C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}"/>`);
+    lines.push(`<path class="wr-fan${isLive(r) ? ' live' : ''}" style="stroke:${IN_COLOURS[r] ?? '#888'}" d="M${x0.toFixed(1)},${y0.toFixed(1)}C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}"/>`);
   });
   return lines;
 }
