@@ -1463,3 +1463,6 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 .wr-fb-btn.set .wr-matrix-led { background: #fff; box-shadow: 0 0 3px #fff; }
 .wr-fb-btn.taken { box-shadow: 0 0 8px rgba(255, 255, 255, 0.85); }
 .wr-sq-crop { aspect-ratio: 364 / 256; }
+/* POD02: the VU up more, its case's top tucked under the head row (user, 2026-12-09: "move meter up more") */
+#routerStage .wr-grid-out-head .wr-out-strip { margin-top: -9px; }
+#routerStage .wr-mod-top { position: relative; z-index: 2; }
