@@ -525,7 +525,7 @@ export class WebRouter {
     const key = JSON.stringify(from);
     if (key !== this.sentRoutedFrom) {
       this.sentRoutedFrom = key;
-      this.post('/api/aes67', { routed_from: from });
+      this.postAes({ routed_from: from });
     }
     // a name goes to the TAP only when this page's own name for it changes (user, 2026-12-07: "exactly"): not each
     // time the TAP's differs, so two pages (or a TAP that shortens a name) never post it back and forth
@@ -536,7 +536,7 @@ export class WebRouter {
       this.sentNames.set(flow, name);
       if (tx.name === name) continue;
       tx.name = name;
-      this.post('/api/aes67', { flow_id: flow, name });
+      this.postAes({ flow_id: flow, name });
     }
   }
 
@@ -1086,6 +1086,15 @@ export class WebRouter {
 
   // ───────────────────────────── routing ─────────────────────────────
 
+  /** The transmitters' names and routed-from, one POST at a time (user, 2026-12-09: "no tap for a few seconds"): each
+   *  re-announces its SDP (~0.2 s in the TAP), and twenty at once held all six of the page's connections to the TAP */
+  private aesChain: Promise<unknown> = Promise.resolve();
+  private postAes(body: unknown): void {
+    this.aesChain = this.aesChain.then(() => fetch(`${this.daemonUrl}/api/aes67`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    }).catch(() => {}));
+  }
+
   private post(path: string, body?: unknown): void {
     fetch(`${this.daemonUrl}${path}`, {
       method: 'POST',
@@ -1568,8 +1577,10 @@ export class WebRouter {
   }
 
   /** Every REF to the TAP (it came back, or a reload). */
+  /** On connecting: only the REFs the TAP has differently (reconcile compares each), never all four again (user,
+   *  2026-12-09: "no tap for a few seconds": four POSTs that each restarted the tones held the page's connections) */
   private pushRefs(): void {
-    this.pod33Outputs.forEach((_, n) => this.sendRef(n));
+    void this.reconcile();
   }
 
   /** The browser's own copy plays the REF picked as the input (while on), nothing else. */
