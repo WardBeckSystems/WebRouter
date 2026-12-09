@@ -20,13 +20,14 @@ export const M498_TOP = `<th class="wr-grid-inn"><div class="dv-m498-top"><span>
 export const M498_FOOT = `<td class="wr-grid-inn"><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td><td class="wr-grid-inm"><i class="dv-screw"></i></td>`;
 
 /**
- * Input `idx`'s two cells: its screen and its meter (`meter`, the VU's markup). The screen is an input selector, as
+ * Input `idx`'s two cells: its screen and its meter (`meter`, the VU's markup, given what goes on its bezel: the
+ * yellow alias, user 2026-12-08: "the Dot Matrix that is yellow should be on top of the meter bezel"). The screen is an input selector, as
  * the RX-8's lines (user, 2026-12-06: "these shall now become input selector" … "just like the receivers"): the red
  * picker (what feeds the input: the sound card, the tab shared, the tone, the pattern, the stream) and under it the
  * yellow alias, 8 characters on the dot keyboard, the input's name everywhere (router, M475A keys, transmitters,
  * the meter's INPUT captions). The tag and name stay in the markup, hidden, for the code that writes them.
  */
-export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: string): string {
+export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: (tag: string) => string): string {
   const who = `${c.tag} ${c.name}`;
   const pick = isRxRow(idx)
     ? `<select class="wr-in-pick" data-rx-pick="${idx}" data-in-pick="${idx}" aria-label="${who}: the stream it receives"><option value="">${c.name}</option></select>`
@@ -40,11 +41,10 @@ export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: s
             <span class="wr-strip-name" id="wrInName${idx}">${c.name}</span>
           </div>
           ${pick}
-          ${aliasHtml('data-in-alias', idx, who)}
           <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
         </div>
       </th>
-      <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${meter}</div></td>`;
+      <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${meter(aliasHtml('data-in-alias', idx, who))}</div></td>`;
 }
 
 /** Put `text` on input `row`'s second line (a soundcard's picker stays over it, invisible, to choose the device). */
@@ -68,21 +68,31 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   const foot = container.querySelector('tfoot');
   if (!top || !foot) return [];
   const rows = INPUTS.map((_, r) => r).filter((r) => (container.querySelector(`#wrInStrip${r}`)?.closest('tr') as HTMLElement | null)?.offsetHeight);
-  const a = rel(top.getBoundingClientRect()).b + 6, b = rel(foot.getBoundingClientRect()).t - 6;
-  const pitch = (b - a) / Math.max(1, rows.length);
-  const h = Math.max(24, Math.min(140, pitch - 4));
+  const a = rel(top.getBoundingClientRect()).b + 2, b = rel(foot.getBoundingClientRect()).t - 2;
+  const n = Math.max(1, rows.length);
+  // the VUs as big as the module allows (user, 2026-12-08: "larger and overlapping … as close to the screw as
+  // needed"): first under the head's screw, last over the foot's, in a zigzag (left, right, left …) so each overlaps
+  // its neighbours top to bottom, side by side (no face hides another); in each side by OVER of their height
+  const OVER = 0.15;
+  const firstCell = container.querySelector<HTMLElement>(`#wrInMeter${rows[0]}`)?.closest('td') as HTMLElement | null;
+  const wide = (firstCell ? firstCell.clientWidth : 175) - 16;
+  const h = Math.max(24, Math.min(150, wide / 2 - 2, (2 * (b - a)) / ((1 - OVER) * (n - 1) + 2)));
+  const step = n > 1 ? (b - a - h) / (n - 1) : 0;
+  const swing = Math.max(0, (wide - h) / 2);
   if (container.style.getPropertyValue('--wr-fan-h') !== `${h.toFixed(0)}px`) container.style.setProperty('--wr-fan-h', `${h.toFixed(0)}px`);
   const lines: string[] = [];
   rows.forEach((r, i) => {
     const strip = container.querySelector<HTMLElement>(`#wrInStrip${r}`)!;
-    const want = a + (i + 0.5) * pitch;
+    const want = a + h / 2 + i * step;
     const cell = rel(strip.closest('th')!.getBoundingClientRect());
     strip.style.transform = `translateY(${(want - (cell.t + cell.b) / 2).toFixed(1)}px)`;
     const meter = container.querySelector<HTMLElement>(`#wrInMeter${r}`);
     const mc = meter?.closest('td');
     if (meter && mc) {
       const c = rel(mc.getBoundingClientRect());
-      meter.style.transform = `translateY(${(want - (c.t + c.b) / 2).toFixed(1)}px)`;
+      meter.style.transform = `translate(${(i % 2 ? swing : -swing).toFixed(1)}px, ${(want - (c.t + c.b) / 2).toFixed(1)}px)`;
+      // the upper over the lower: its bezel (the yellow alias) on top
+      meter.style.zIndex = String(3 + n - i);
     }
     const m = meterFace(container, r, rel);
     if (!m) return;

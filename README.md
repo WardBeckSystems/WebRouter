@@ -18,7 +18,7 @@ Only modules (3U); each output module's two key columns are staggered 5 px up / 
 
 | Module | |
 |---|---|
-| **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); then its meter beside it: the eight screens and VUs spread evenly down the whole module, each VU as tall as the spacing allows, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
+| **RX-8** + **MP8** (was M498), two modules | INPUTS: a two-line red dot-matrix screen per input, its name, then what feeds it (the device, the tab's title, the tone and level, the pattern, the stream; a longer one scrolls); the MP8's VUs in a zigzag from screw to screw, overlapping, each with the input's yellow alias on its bezel, its wire curving back to its row of crosspoints. A row whose stream has more than two channels shows a bar per channel (5.1 / 7.1 / 7.1.4 named by speaker). A failed receiver row goes red, the TAP's message its tooltip |
 | Output modules | two outputs to a module: the first's VU at the top, the second's at the bottom, their crosspoints side by side. The MXL67 meters show a bar per channel of the flow they send. MXL67-3's name switches 400 / 100 Hz; an MXL67 tag opens its transmitter |
 | HW OUT | the hardware grid (`hw-outputs.ts`): TAP outputs and hardware inputs down, every sound card output across, each crosspoint a PipeWire loopback. Hidden in the rack (every output has its M475A) |
 

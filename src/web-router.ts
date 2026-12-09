@@ -791,7 +791,7 @@ export class WebRouter {
   private renderInputRow(c: RouterChannel, idx: number, outs: number[], mirror = false): string {
     // the second rack's M498 is the first's mirror: the same selectors (data-in-pick), its own needles (wrInM…)
     return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
-      ${m498Cells(c, idx, true, this.meterPair(mirror ? 'wrInM' : 'wrIn', idx))}${crosspointCells(c, idx, outs)}</tr>`;
+      ${m498Cells(c, idx, true, (tag) => this.meterPair(mirror ? 'wrInM' : 'wrIn', idx, tag))}${crosspointCells(c, idx, outs)}</tr>`;
   }
 
   /** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
@@ -1717,18 +1717,21 @@ export class WebRouter {
       // the row's own centre: its two columns of buttons sit 5 px up and 5 px down of it
       const y = rowBtns.reduce((a, b) => a + (b.t + b.b) / 2, 0) / rowBtns.length;
       const fy = face ? (face.t + face.b) / 2 : y;
-      const lead = face ? `M${(face.r + 2).toFixed(1)},${fy.toFixed(1)}C${((face.r + s0.r) / 2).toFixed(1)},${fy.toFixed(1)} ${((face.r + s0.r) / 2).toFixed(1)},${y.toFixed(1)} ${s0.r.toFixed(1)},${y.toFixed(1)}` : '';
+      // the curve lands on the row a little into the matrix's first column (a VU right against the edge still bends)
+      const lx = face ? Math.max(s0.r, Math.min(Math.min(...rowBtns.map((b) => b.l)) - GAP - 2, s0.r + 28)) : s0.r;
+      const mx = face ? (face.r + lx) / 2 : 0;
+      const lead = face ? `M${(face.r + 2).toFixed(1)},${fy.toFixed(1)}C${mx.toFixed(1)},${fy.toFixed(1)} ${mx.toFixed(1)},${y.toFixed(1)} ${lx.toFixed(1)},${y.toFixed(1)}` : '';
       // every input's snake to the router (user, 2026-12-06: "snakes to the router"): from its VU to the matrix's
       // edge, dim until it makes a crosspoint
       if (!cols.length) {
         const edge = Math.min(...rowBtns.map((b) => b.l));
         const m = rel((wrap.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
-        paths.push(`<path d="${lead}M${s0.r},${y}H${Math.max(s0.r, Math.min(edge - GAP, m.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
+        paths.push(`<path d="${lead}M${lx},${y}H${Math.max(lx, Math.min(edge - GAP, m.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
         return;
       }
       const far = btns.get(`${r},${Math.max(...cols)}`)!;
       // Along the row: from the strip to the last crosspoint it makes
-      let d = lead + run(y, s0.r, far.l - GAP, rowBtns.filter((b) => b !== far).map((b) => [b.l, b.r]), true);
+      let d = lead + run(y, lx, far.l - GAP, rowBtns.filter((b) => b !== far).map((b) => [b.l, b.r]), true);
       for (const c of cols) {
         const b = btns.get(`${r},${c}`)!;
         const x = (b.l + b.r) / 2;
