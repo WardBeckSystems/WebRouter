@@ -6,7 +6,7 @@
  */
 
 import type { RouterChannel } from './types';
-import { FAN_COLS, IN_SOUNDCARD, INPUTS, isRxRow } from './kit';
+import { FAN_COLS, IN_COLOURS, IN_SOUNDCARD, INPUTS, isRxRow } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import { aliasHtml } from './rx8';
 
@@ -32,9 +32,9 @@ export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: s
       ? `<select class="wr-in-pick" data-sc-pick data-in-pick="${idx}" aria-label="${who}: the device"><option value="">Default input</option></select>`
       : `<select class="wr-in-pick" data-in-pick="${idx}" aria-label="${who}: what feeds it"><option value="">${c.name}</option></select>`;
   return `<th class="wr-grid-inn wr-grid-two" scope="row">
-        <div class="wr-strip wr-in-strip wr-in-sel" id="wrInStrip${idx}" data-in-idx="${idx}" title="${c.name} — ${c.sub}\nAlways listening: its meter shows the source. Click to play it.">
+        <div class="wr-strip wr-in-strip wr-in-sel" id="wrInStrip${idx}" data-in-idx="${idx}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} — ${c.sub}\nAlways listening: its meter shows the source. Click to play it.">
           <div class="wr-strip-top" hidden>
-            <span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>
+            <span class="wr-strip-tag wr-pill-${c.pill}" style="background-color:${IN_COLOURS[idx] ?? ''}">${c.tag}</span>
             <span class="wr-strip-name" id="wrInName${idx}">${c.name}</span>
           </div>
           ${pick}

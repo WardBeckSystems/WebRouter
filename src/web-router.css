@@ -1413,3 +1413,17 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 .wr-rxl .wr-rxl-ams { flex: none; height: calc(var(--wbs-row, 22px) + 4px); }
 .wr-rxl .wr-rxl-ams:disabled { opacity: 0.35; cursor: default; }
 .wr-rxl:not(.wr-rxl-live) .wr-rxl-meters { opacity: 0.55; }
+
+/* ───── The router in two racks (2026-12-08): eight inputs, sixteen modules of one output each ─────
+   Each module one column: its meter on top, a key per input under it, one lit. The inputs carry the resistor
+   code 1 … 8 (brown red orange yellow green blue violet grey: kit.ts IN_COLOURS): the stripe down the input's
+   screen, its wires, and the key lit for it in every module, so a module shows at a glance which input it took. */
+html body #routerStage .wr-grid col.wr-col-s,
+html body #routerStage .wr-grid > tbody > tr > .wr-p1 { width: 175.2px !important; min-width: 175.2px !important; max-width: 175.2px !important; }
+#routerStage .wr-in-strip[style*="--in-c"] { box-shadow: inset 4px 0 0 var(--in-c); }
+html body .routing-unit .wr-grid .wr-matrix-btn.connected.connected[style*="--in-c"] {
+  background: var(--in-c);
+  border-color: color-mix(in srgb, var(--in-c) 70%, #fff);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--in-c) 60%, transparent);
+}
+html body .routing-unit .wr-grid .wr-matrix-btn.connected.connected[style*="--in-c"] .wr-matrix-led { background: color-mix(in srgb, var(--in-c) 40%, #fff); box-shadow: none; }

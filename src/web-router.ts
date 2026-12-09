@@ -34,12 +34,10 @@ import { shownFrames, shownEvery, isShown } from '../../src/modules/visible-loop
 import type { RouterLink } from './types';
 import { onTapLink } from '../../src/core/local-network';
 import {
-  INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW, METERS, NAME_COLS, FAN_COLS, OUT_SPEAKERS, OUT_CUE, GRID_COLS, GRID_PAIRS, PAIR_SIDE,
+  INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW, METERS, NAME_COLS, FAN_COLS, OUT_SPEAKERS, OUT_CUE, GRID_COLS, RACK_COLS, PAIR_SIDE,
   OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTS, IN_BITBUDDY, IN_TAB,
   IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow, OUT_ROUTER, ROUTER_OUTS, isRouterCol, ROW_FLOW,
 } from './kit';
-/** The router's first part: inputs CH 1 … CH 5 (part 2 the rest) */
-const PART_1 = 5;
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -179,7 +177,7 @@ export class WebRouter {
   /** Last local Bit Buddy change: polls just after it may predate the daemon applying it. */
   private bbLocalAt = 0;
 
-  private needles: { inL: Element[]; inR: Element[]; inP: Element[]; outL: Element[]; outR: Element[]; outP: Element[] } = { inL: [], inR: [], inP: [], outL: [], outR: [], outP: [] };
+  private needles: { inL: Element[]; inR: Element[]; inP: Element[]; mL: Element[]; mR: Element[]; mP: Element[]; outL: Element[]; outR: Element[]; outP: Element[] } = { inL: [], inR: [], inP: [], mL: [], mR: [], mP: [], outL: [], outR: [], outP: [] };
   private built = false;
   private kickTimers: number[] = [];
   /** Each output's last meter reading [L, R] in VU dB (the hardware tab shows HW 1 / HW 2). */
@@ -244,6 +242,10 @@ export class WebRouter {
       outL: OUTPUTS.map((_, i) => q(`#wrOutNeedleL${i}`)),
       outR: OUTPUTS.map((_, i) => q(`#wrOutNeedleR${i}`)),
       inP: INPUTS.map((_, i) => q(`#wrInNeedleP${i}`)),
+      // the second rack's M498 (the mirror)
+      mL: INPUTS.map((_, i) => q(`#wrInMNeedleL${i}`)),
+      mR: INPUTS.map((_, i) => q(`#wrInMNeedleR${i}`)),
+      mP: INPUTS.map((_, i) => q(`#wrInMNeedleP${i}`)),
       outP: OUTPUTS.map((_, i) => q(`#wrOutNeedleP${i}`)),
     };
     this.tabInfoEl = q('#wrTabInfo');
@@ -417,8 +419,9 @@ export class WebRouter {
    *  the one shown, REF 1 … 4, keeps the one shown). */
   private readRouter(d: any): void {
     const outs: any[] = Array.isArray(d?.outputs) ? d.outputs : [];
+    // the RTR keys come alive (or go) with the TAP's router: redrawn when that changes, not on the next route
+    let moved = this.routerOnline !== outs.length > 0;
     this.routerOnline = outs.length > 0;
-    let moved = false;
     outs.slice(0, ROUTER_OUTS).forEach((o, k) => {
       const col = OUT_ROUTER + k, flow: string | null = o?.inputs?.[0] ?? null;
       this.routerTap[k] = flow;
@@ -691,18 +694,26 @@ export class WebRouter {
 
   /** The M498's selectors (their lists, when what they offer changed) and the aliases under them. */
   private renderInPicks(): void {
-    const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-    const hz = (f: number) => (!f ? 'Silence' : f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
     const b = this.bitBuddyConfig;
     const key = JSON.stringify([this.tabInfo?.title ?? '', this.pod33Outputs, b.pattern, b.tone, b.fileName ?? '']);
     const fresh = key !== this.inPickKey;
     this.inPickKey = key;
     INPUTS.forEach((_, r) => {
-      if (!isRxRow(r)) renderAlias(this.container.querySelector(`[data-in-alias="${r}"]`), this.inAlias[r] ?? '');
+      if (!isRxRow(r)) this.container.querySelectorAll(`[data-in-alias="${r}"]`).forEach((a) => renderAlias(a, this.inAlias[r] ?? ''));
       if (r === IN_SOUNDCARD || isRxRow(r)) return;
-      const sel = this.container.querySelector<HTMLSelectElement>(`select[data-in-pick="${r}"]`);
+      // both racks' M498s (the second a mirror)
+      this.container.querySelectorAll<HTMLSelectElement>(`select[data-in-pick="${r}"]`).forEach((sel) => this.fillInPick(sel, r, fresh));
+    });
+  }
+
+  /** One M498 selector's list (input `r`), when what it offers changed. */
+  private fillInPick(sel: HTMLSelectElement, r: number, fresh: boolean): void {
+    const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
+    const hz = (f: number) => (!f ? 'Silence' : f >= 1000 ? `${f / 1000} kHz` : `${f} Hz`);
+    const b = this.bitBuddyConfig;
+    {
       // (a selector drawn since the lists were last made is filled too: the router redraws its markup)
-      if (!sel || document.activeElement === sel || (!fresh && sel.dataset.filled)) return;
+      if (document.activeElement === sel || (!fresh && sel.dataset.filled)) return;
       sel.dataset.filled = '1';
       let opts: [string, string][] = [], cur = '';
       if (r === IN_TAB) {
@@ -720,7 +731,7 @@ export class WebRouter {
       }
       sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
       sel.value = cur;
-    });
+    }
   }
 
   /** Line 2 of an input's screen: what feeds it, without its name again (the receivers' is their stream, set by renderRx). */
@@ -743,34 +754,32 @@ export class WebRouter {
   // ───────────────────────────── markup ─────────────────────────────
 
   private renderHtml(): string {
-    // two parts (user, 2026-12-06: "the router needs more rows", "a part 1 and part 2", "top and bottom"): part 1 the
-    // output meters on top and the first inputs, part 2 the rest of the inputs and the meters at the foot; part 2
-    // starts a tab of its own (ROUTER 2), in APK.audio the rack under part 1. Each meter is drawn once.
-    const cols = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${GRID_COLS.map((i) => `<col class="wr-col-${PAIR_SIDE(i)}${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
-    const top = `<tr class="wr-mod-top" aria-hidden="true">${M498_TOP}${GRID_PAIRS.map(([a]) => outputTop(a)).join('')}</tr>`;
-    const foot = `<tr class="wr-mod-foot" aria-hidden="true">${M498_FOOT}${GRID_PAIRS.map(([a]) => outputFoot(a)).join('')}</tr>`;
-    const rows = (a: number, b: number) => INPUTS.slice(a, b).map((c, k) => this.renderInputRow(c, a + k)).join('');
-    const part = (n: 1 | 2, body: string, head: string, tail: string, count: number, off: number) => `
-          <div class="wr-wire-wrap wr-part-${n}"${n === 2 ? ' data-rack-break="page"' : ''} style="--wr-n:${count};--wr-n-off:${off}">
+    // two racks (user, 2026-12-08: "X 2", "but with 8 inputs total", "each module chooses one of those 8"): each the
+    // M498 (the same eight inputs: the second a mirror, picked and named on either) and eight output modules, one
+    // output each, its meter on top; the second rack starts a tab of its own (ROUTER 2), in APK.audio the rack under
+    // the first. A key per input in each module, one lit, in the input's resistor colour.
+    const part = (n: 1 | 2, outs: number[]) => {
+      const cols = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outs.map((i) => `<col class="wr-col-s${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
+      const top = `<tr class="wr-mod-top" aria-hidden="true">${M498_TOP}${outs.map((a) => outputTop(a)).join('')}</tr>`;
+      const foot = `<tr class="wr-mod-foot" aria-hidden="true">${M498_FOOT}${outs.map((a) => outputFoot(a)).join('')}</tr>`;
+      const heads = `<tr>
+              <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
+              ${outs.map((a) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
+            </tr>`;
+      const body = INPUTS.map((c, k) => this.renderInputRow(c, k, outs, n === 2)).join('');
+      return `
+          <div class="wr-wire-wrap wr-part-${n}"${n === 2 ? ' data-rack-break="page"' : ''} style="--wr-n:${INPUTS.length};--wr-n-off:${IN_POD33}">
           <svg class="wr-wires" aria-hidden="true"></svg><svg class="wr-wires wr-fans" aria-hidden="true"></svg>
-          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix part ${n}: inputs down, outputs across">
-            ${cols}<thead>${head}</thead><tbody>${body}</tbody><tfoot>${tail}</tfoot>
+          <table class="wr-matrix-table wr-grid" aria-label="Crosspoint matrix rack ${n}: inputs down, outputs across">
+            ${cols}<thead>${top}${heads}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot>
           </table>
           </div>`;
-    const heads = `<tr>
-              <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
-              ${GRID_PAIRS.map(([a]) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
-            </tr>`;
-    const feet = `<tr class="wr-pair-foot">
-                <td class="wr-grid-inn"></td><td class="wr-grid-inm"></td>
-                ${GRID_PAIRS.map(([, b]) => (b < 0 ? `<td colspan="2" class="wr-pair"></td>` : this.renderOutputCell(OUTPUTS[b], b, 'td'))).join('')}
-              </tr>`;
-    // the M498's own two modules and a module per two outputs (WBS · screw, screw at the foot), in both parts
+    };
     return `
       <div class="wr-rack">
         <div class="wr-grid-card">
-          ${part(1, rows(0, PART_1), top + heads, foot, PART_1, Math.min(PART_1, IN_POD33))}
-          ${part(2, rows(PART_1, INPUTS.length), top, feet + foot, INPUTS.length - PART_1, Math.max(0, IN_POD33 - PART_1))}
+          ${part(1, RACK_COLS[0])}
+          ${part(2, RACK_COLS[1])}
           <!-- The hardware outputs (hidden: every output has its M475A in the Monitoring rack) -->
           ${HW_OUT_MODULE}
         </div>
@@ -779,9 +788,10 @@ export class WebRouter {
   }
 
   /** Row header = the input strip: tag · name · level, VU pair, ENGAGE. The crosspoints follow. */
-  private renderInputRow(c: RouterChannel, idx: number): string {
+  private renderInputRow(c: RouterChannel, idx: number, outs: number[], mirror = false): string {
+    // the second rack's M498 is the first's mirror: the same selectors (data-in-pick), its own needles (wrInM…)
     return `<tr class="wr-grid-row${idx >= IN_POD33 ? ' wr-tap-only' : ''}">
-      ${m498Cells(c, idx, true, this.meterPair('wrIn', idx))}${crosspointCells(c, idx)}</tr>`;
+      ${m498Cells(c, idx, true, this.meterPair(mirror ? 'wrInM' : 'wrIn', idx))}${crosspointCells(c, idx, outs)}</tr>`;
   }
 
   /** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
@@ -1180,8 +1190,12 @@ export class WebRouter {
         .filter((d) => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default' && d.deviceId !== 'communications')
         .map((d, i) => ({ id: d.deviceId, label: d.label || `Input ${i + 1}` }));
     } catch { this.scInputs = []; }
-    const sel = this.container.querySelector<HTMLSelectElement>('[data-sc-pick]');
-    if (!sel || document.activeElement === sel) return;
+    this.container.querySelectorAll<HTMLSelectElement>('[data-sc-pick]').forEach((sel) => this.fillScPick(sel));
+  }
+
+  /** One CH 1 selector (both racks' M498s): the sound cards. */
+  private fillScPick(sel: HTMLSelectElement): void {
+    if (document.activeElement === sel) return;
     const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     const known = this.scInputs.some((d) => d.id === this.scDevice);
     // A sound card's outputs show up as "Monitor of …" inputs: listed as outputs to tap
@@ -1290,7 +1304,7 @@ export class WebRouter {
       const idx = +k;
       const cur = this.rxChoice[idx] ?? '';
       // the receivers tab's picker and the router row's (the M498's input selector)
-      for (const sel of [this.rxEl, this.container].map((r) => r?.querySelector<HTMLSelectElement>(`[data-rx-pick="${idx}"]`))) {
+      for (const sel of [this.rxEl, this.container].flatMap((r) => [...(r?.querySelectorAll<HTMLSelectElement>(`[data-rx-pick="${idx}"]`) ?? [])])) {
       if (sel && fresh && document.activeElement !== sel) {
         // the receivers tab's AMS-81s list the RX-8's lines by their aliases; the router's own row keeps every stream
         if (this.rxEl?.contains(sel)) {
@@ -1309,7 +1323,7 @@ export class WebRouter {
       }
       const st = this.rxStatus[idx];
       // a fault on the router row: the input's alias blinks the yellow alarm (the dot alarm rule)
-      renderAlias(this.container.querySelector(`[data-in-alias="${idx}"]`), this.inAlias[idx] ?? '', st?.active ? st.error : null);
+      this.container.querySelectorAll(`[data-in-alias="${idx}"]`).forEach((a) => renderAlias(a, this.inAlias[idx] ?? '', st?.active ? st.error : null));
       const stream = all.find((s) => s.id === cur);
       const state = !st?.active ? '' : st.error ? st.error : st.status === 'waiting' && st.hint ? st.hint : st.source || st.status || '';
       const addr = this.rxEl?.querySelector(`[data-rx-addr="${idx}"]`);
@@ -1591,9 +1605,9 @@ export class WebRouter {
     });
     INPUTS.forEach((_, i) => {
       const live = this.isInputLive(i);
-      root.querySelector(`#wrInStrip${i}`)?.classList.toggle('selected', live);
-      root.querySelector(`#wrInMeter${i}`)?.classList.toggle('selected', live);
-      root.querySelector(`#wrInStrip${i}`)?.closest('tr')?.classList.toggle('live', live);
+      // both racks' M498s
+      root.querySelectorAll(`[id="wrInStrip${i}"]`).forEach((e) => { e.classList.toggle('selected', live); e.closest('tr')?.classList.toggle('live', live); });
+      root.querySelectorAll(`[id="wrInMeter${i}"]`).forEach((e) => e.classList.toggle('selected', live));
     });
     OUTPUTS.forEach((_, i) => {
       root.querySelector(`[data-out-dim="${i}"]`)?.classList.toggle('active', this.outDims[i]);
@@ -1672,7 +1686,7 @@ export class WebRouter {
       [...btns].filter(([k, v]) => k.endsWith(`,${c}`) && v !== except).map(([, v]): [number, number] => [v.t, v.b]);
     const paths: string[] = [];
     INPUTS.forEach((_, r) => {
-      const strip = this.container.querySelector(`#wrInStrip${r}`);
+      const strip = wrap.querySelector(`#wrInStrip${r}`);
       const tag = strip?.querySelector('.wr-strip-tag');
       if (!strip || !tag) return;
       const colour = getComputedStyle(tag).backgroundColor;
@@ -1800,8 +1814,7 @@ export class WebRouter {
       this.setWhat(IN_TAB, t ? t.title : 'nothing shared');
       const row = this.container.querySelector('#wrRowName' + IN_TAB);
       if (row) { row.textContent = `${IN_TAB + 1}: ${name.length > 30 ? name.slice(0, 29) + '…' : name}`; (row as HTMLElement).title = t ? this.tabTooltip(t) : ''; }
-      const strip = this.container.querySelector<HTMLElement>('#wrInStrip' + IN_TAB);
-      if (strip) strip.title = t ? this.tabTooltip(t) : `${INPUTS[IN_TAB].name} — ${INPUTS[IN_TAB].sub}`;
+      this.container.querySelectorAll<HTMLElement>(`[id="wrInStrip${IN_TAB}"]`).forEach((strip) => { strip.title = t ? this.tabTooltip(t) : `${INPUTS[IN_TAB].name} — ${INPUTS[IN_TAB].sub}`; });
     }
     if (!this.tabInfoEl) return;
     if (!t) { this.tabInfoEl.textContent = ''; return; }
@@ -1976,6 +1989,8 @@ export class WebRouter {
     const corr = typeof levels?.phaseCorrelation === 'number' ? levels.phaseCorrelation : null;
     const rowP = rowDb.map((db, i) => this.rowPhase(i, db, i === this.activeInput ? corr : null));
     rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1], n.inP[i], rowP[i]));
+    // the mirror's needles only while the second rack shows (lazy)
+    if (this.container.querySelector<HTMLElement>('.wr-part-2')?.offsetWidth) rowDb.forEach((db, i) => this.setMeter(n.mL[i], n.mR[i], db[0], db[1], n.mP[i], rowP[i]));
     this.drawChannelBars();
     // A connected crosspoint's red LED glows while signal goes through it (if it glows it goes; user, 2026-12-03)
     this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => {

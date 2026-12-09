@@ -17,14 +17,18 @@ export const INPUTS: RouterChannel[] = [
   { tag: 'CH 7', name: 'Bit Buddy', sub: 'ABS-1 Bit Spitter', pill: 'abb' },
   // Dedicated receivers: the TAP joins the stream (RTP from its SAP SDP) into its own MXL ring
   { tag: 'CH 8', name: 'Network', sub: 'AES67 / RAVENNA / SAP stream received by the TAP, folded to stereo by its AMS-81 (MXL flow wbs-network-ams81)', pill: 'net' },
-  { tag: 'CH 9', name: 'MoIP', sub: 'MoIP stream received by the TAP, folded to stereo by its AMS-81 (MXL flow wbs-moip-ams81)', pill: 'moip' },
+  // eight inputs (user, 2026-12-08: "this should also be 8 inputs", "but with 8 inputs total"): CH 9 (MoIP) left the
+  // router, its receiver slot stays in the TAP
 ];
+
+/** The inputs' colours, the resistor code 1 … 8 (user, 2026-12-08: "brown red orange yellow green blue violet grey"):
+ *  an input's tag, its wires and the key lit for it in every module. */
+export const IN_COLOURS = ['#7b4a26', '#d32f2f', '#f57c00', '#fbc02d', '#2e9d44', '#1e6fd9', '#8e44c8', '#8d9196'];
 
 /** Receiver rows: TAP receiver slot, the flow played and metered (its AMS-81 stereo fold-down)
  *  and the full multichannel flow it receives (the Receivers tab's ring eye). */
 export const RECEIVERS: Record<number, { slot: 'network' | 'moip'; flow: string; rx: string }> = {
   7: { slot: 'network', flow: 'wbs-network-ams81', rx: 'wbs-network-rx' },
-  8: { slot: 'moip', flow: 'wbs-moip-ams81', rx: 'wbs-moip-rx' },
 };
 export const isRxRow = (i: number) => RECEIVERS[i] !== undefined;
 
@@ -50,22 +54,22 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (CH 9 MoIP, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
   // The router's own outputs (user, 2026-12-06: "more outputs"): the TAP's apps/router, each its MXL flow and AES67
   // transmitter, the input patched in at its own sample index (0 samples late: "as close to 0 latency … the in to the out")
-  ...Array.from({ length: 10 }, (_, i): RouterChannel => ({
+  ...Array.from({ length: 12 }, (_, i): RouterChannel => ({
     tag: `RTR ${i + 1}`, name: `Router Out ${i + 1}`, pill: 'mxl',
     sub: `MXL flow wbs-router-out-${i + 1}: the input routed to it, sample for sample at its own timestamp (0 latency) → AES67 .${191 + i}`,
   })),
 ];
-/** The first of the router's own outputs (RTR 1 … RTR 10, the TAP's /api/router) */
+/** The first of the router's own outputs (RTR 1 … RTR 12, the TAP's /api/router; 11, 12 since 2026-12-08) */
 export const OUT_ROUTER = 12;
-export const ROUTER_OUTS = 10;
+export const ROUTER_OUTS = 12;
 export const isRouterCol = (c: number) => c >= OUT_ROUTER && c < OUT_ROUTER + ROUTER_OUTS;
 /** The MXL flow an input row is in the TAP (what a router output takes); null: the browser's own (the tab) */
 export const ROW_FLOW = (row: number): string | null =>
   row === 0 ? 'wbs-flow-master-stereo' : row === 1 ? null : row <= 5 ? 'wbs-flow-ref-tone' : row === 6 ? 'wbs-flow-bit-spitter'
-    : row === 7 ? 'wbs-network-ams81' : row === 8 ? 'wbs-moip-ams81' : null;
+    : row === 7 ? 'wbs-network-ams81' : null;
 
 export const SHORT_OUT = ['Input 1', 'Input 2', 'Input 3', 'Input 4', 'Speakers', 'Cue/HP', 'Repeater', '1 kHz', '400 Hz', 'Bit Spitter', 'Network out', 'MoIP out',
-  ...Array.from({ length: 10 }, (_, i) => `Out ${i + 1}`)];
+  ...Array.from({ length: 12 }, (_, i) => `Out ${i + 1}`)];
 
 /** The MXL flow each transmitter column writes (MXL 3 follows its 400 / 100 Hz switch). */
 /** Each transmitter column's MXL flow (exported: other racks offer the router's outputs by these names). */
@@ -76,10 +80,11 @@ export const MXL_FLOW: Record<number, string> = {
   9: 'wbs-flow-bit-spitter',
   10: 'wbs-network-ams81',
   11: 'wbs-moip-ams81',
-  ...Object.fromEntries(Array.from({ length: 10 }, (_, i) => [12 + i, `wbs-router-out-${i + 1}`])),
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [12 + i, `wbs-router-out-${i + 1}`])),
 };
 
 /** Column indices with special meaning. */
+const OUT_ROUTER_0 = 12;
 export const METERS = 4; // columns 0-3: Meter Input 1-4
 /** A name's screen: 16 characters (a longer one scrolls when its strip is selected); a channel's, 6. */
 export const NAME_COLS = 16;
@@ -91,14 +96,17 @@ export const OUT_SPEAKERS = 4;
 export const OUT_CUE = 5;
 /** The grid's columns: the Speakers (HW 1) and Cue/HP (HW 2) are chosen on their M475As now (user,
  *  2026-12-01: "it should go via the knobs in the M475A"); their matrix columns stay underneath. */
-export const GRID_COLS = OUTPUTS.map((_, i) => i).filter((i) => i !== OUT_SPEAKERS && i !== OUT_CUE);
 /**
- * Two outputs to a module (user, 2026-12-03): the first's VU at the top, the second's at the bottom, their
- * crosspoints side by side; a wire runs up to the first and down to the second. Half as many modules.
+ * Sixteen modules, one output each, its meter on top and a key per input, one lit (user, 2026-12-08: "16 buttons so 8
+ * and 8", "X 2", "each module chooses one of those 8"): the first rack MTR 1 – 4 and RTR 1 – 4, the second RTR 5 – 12.
+ * The fixed transmitters (MXL67-1 … 6: the repeater, the tones, the Bit Spitter, the loop outs) left the grid; they
+ * send their own source, shown in the transmitters tab.
  */
-export const GRID_PAIRS: [number, number][] = GRID_COLS.reduce<[number, number][]>((a, c, i) => (i % 2 ? a : [...a, [c, GRID_COLS[i + 1] ?? -1]]), []);
-/** Which half of its module an output's column is: 'a' (top meter, left keys) or 'b' (bottom meter, right keys). */
-export const PAIR_SIDE = (col: number): 'a' | 'b' => (GRID_COLS.indexOf(col) % 2 ? 'b' : 'a');
+export const GRID_COLS = [0, 1, 2, 3, ...Array.from({ length: 12 }, (_, i) => OUT_ROUTER_0 + i)];
+/** The two racks' columns, eight each */
+export const RACK_COLS: number[][] = [GRID_COLS.slice(0, 8), GRID_COLS.slice(8)];
+/** Every output its own module now: the meter on top */
+export const PAIR_SIDE = (_col: number): 'a' | 'b' => 'a';
 export const OUT_REPEATER = 6;
 export const OUT_POD33 = 7;
 export const OUT_POD33_LOW = 8; // 400 / 100 Hz, switchable

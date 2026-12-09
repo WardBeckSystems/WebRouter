@@ -58,7 +58,7 @@ export function rx8Module(): string {
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>RX-8</span></div>
     <div class="wr-rx8-lines">${rx8Lines.map((n) => `<div class="wr-rx8-line">
       <select class="wr-rx8-pick" data-rx8-pick="${n}" aria-label="RX ${n + 1} stream"><option value="">Choose a stream…</option></select>
-      <div class="wr-rx8-row">${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}<button type="button" class="wr-rx8-ch" data-rx8-ch="${n}" aria-label="RX ${n + 1}: the router channel that listens to it" title="RX ${n + 1} on the router: none, CH 8 (the AMS-81), CH 9">–</button></div>
+      <div class="wr-rx8-row">${aliasHtml('data-rx8-alias', n, `RX ${n + 1}`)}<button type="button" class="wr-rx8-ch" data-rx8-ch="${n}" aria-label="RX ${n + 1}: the router channel that listens to it" title="RX ${n + 1} on the router: CH 8 (the AMS-81) or none">–</button></div>
     </div>`).join('')}</div>
   </section>`;
 }
@@ -136,15 +136,14 @@ export class Rx8 {
         this.host.changed();
       });
     };
-    // the CH key beside the alias: which router channel takes this line, none → CH 8 → CH 9 → none (CH 9 has no
-    // module in the tab: this is where it is set)
+    // the CH key beside the alias: CH 8 takes this line (the AMS-81), or none
     el.addEventListener('click', (e) => {
       const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rx8-ch]');
       if (!b) return;
       const n = +b.dataset.rx8Ch!, ref = this.choice[n];
       if (!ref) return;
       const on = this.host.channels(ref);
-      const next = on.includes(8) ? -1 : on.includes(7) ? 8 : 7;
+      const next = on.includes(7) ? -1 : 7; // CH 8 only: CH 9 (MoIP) left the router (2026-12-08)
       for (const idx of on) this.host.assign(idx, '');
       if (next > 0) this.host.assign(next, ref);
       this.host.changed();

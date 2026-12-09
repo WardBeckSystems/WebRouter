@@ -1,26 +1,25 @@
 /*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
 /**
- * An output module: two outputs to a module (user, 2026-12-03): the first's VU at the top, the second's at the
- * bottom, their crosspoints side by side (each a key column, staggered 5 px up / 5 px down); a wire runs up to
- * the first and down to the second. The router's grid holds them, one after the other.
+ * An output module (POD02): one output, its VU at the top and under it a key per input, one lit (user, 2026-12-08:
+ * "each module chooses one of those 8"); a wire runs from the input up to the meter. Eight to a rack.
  */
 
 import type { RouterChannel } from './types';
 import { chinHtml, tapeStore } from '../../src/modules/masking-tape';
-import { GRID_COLS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, PAIR_SIDE, SHORT_OUT } from './kit';
+import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT } from './kit';
 
 /** The module's head (first output `a`): a screw. */
 /** (the switchers are the POD02, user, 2026-12-06: "called these switchers POD02 switchers") */
-export const outputTop = (a: number): string => `<th colspan="2" class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
+export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
 
 /** The module's foot (first output `a`): a screw. */
-export const outputFoot = (a: number): string => `<td colspan="2" class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></td>`;
+export const outputFoot = (a: number): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><i class="dv-screw"></i></td>`;
 
-/** Input `idx`'s crosspoints, one per grid column. */
-export function crosspointCells(c: RouterChannel, idx: number): string {
-  return GRID_COLS.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
-      <td class="wr-td-crosspoint wr-p${PAIR_SIDE(col)}${col >= OUT_CUE ? ' wr-tap-only' : ''}">
-        <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" title="${c.name} → ${o.name}" aria-label="${c.name} to ${o.name}">
+/** Input `idx`'s crosspoints, one per column of `cols` (a rack's eight), lit in the input's colour. */
+export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = GRID_COLS): string {
+  return cols.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
+      <td class="wr-td-crosspoint wr-p1${col >= OUT_CUE ? ' wr-tap-only' : ''}">
+        <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} → ${o.name}" aria-label="${c.name} to ${o.name}">
           <span class="wr-matrix-led"></span>
         </button>
       </td>`).join('');
@@ -45,7 +44,7 @@ export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', pod
     ? `<button type="button" class="wr-strip-tag wr-pill-mxl wr-btn-open-flow" data-open-flow="${idx}" title="Open the ${c.name} MXL transmitter">${c.tag}</button>`
     : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`;
   return `
-    <${cell} colspan="2" class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
+    <${cell} class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
       <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
         <!-- the meter's label and its output's name on the black of its case (user, 2026-12-07: "put the DOTS over top of the black") -->
         ${meter(`<div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}${chinHtml(outTapes, `out${idx}`)}</div>`)}
