@@ -134,13 +134,13 @@ export function artTemplate(art: MeterArt): { src: Element; tpl: Element } | nul
  * (square-vu.ts) with three needles on its pivot, L black, R red, PHASE green and shorter; `overlay` (the output's
  * tag and name) sits on the black of the case under the window ("put the DOTS over top of the black").
  */
-export function renderSquareMeterPair(prefix: string, idx: number, overlay = ''): string {
+export function renderSquareMeterPair(prefix: string, idx: number, overlay = '', short = false): string {
   const needles = sqvuNeedle('wr-sq-needle', '#16a34a', 110, `${prefix}NeedleP${idx}`)
     + sqvuNeedle('wr-sq-needle', '#d92929', 167, `${prefix}NeedleR${idx}`)
     + sqvuNeedle('wr-sq-needle', '#1c1c1e', 167, `${prefix}NeedleL${idx}`);
   return `
-    <div class="wr-theme-meters-wrap wr-sq-meter ir-vusq" title="L black · R red · PHASE green">
-      ${squareVuSvg(needles)}
+    <div class="wr-theme-meters-wrap wr-sq-meter ir-vusq${short ? ' wr-sq-short' : ''}" title="L black · R red · PHASE green">
+      ${squareVuSvg(needles, short)}
       ${overlay ? `<div class="wr-sq-tag">${overlay}</div>` : ''}
     </div>`;
 }

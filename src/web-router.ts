@@ -796,7 +796,7 @@ export class WebRouter {
 
   /** A module's meter: the first output's tag above its VU at the top, the second's VU above its tag at the foot. */
   private renderOutputCell(c: RouterChannel, idx: number, cell: 'th' | 'td' = 'th'): string {
-    return outputCell(c, idx, cell, this.pod33LowHz, (over) => this.meterPair('wrOut', idx, over));
+    return outputCell(c, idx, cell, this.pod33LowHz, (over) => this.meterPair('wrOut', idx, over, true));
   }
 
   /** A receiver row's bar per channel (5.1 / 7.1 named by speaker), shown only when its stream has more than two. */
@@ -835,8 +835,8 @@ export class WebRouter {
   }
 
   /** The strip's meter: the small square VU, `tag` on the black of its case. */
-  private meterPair(prefix: string, idx: number, tag = ''): string {
-    return renderSquareMeterPair(prefix, idx, tag);
+  private meterPair(prefix: string, idx: number, tag = '', short = false): string {
+    return renderSquareMeterPair(prefix, idx, tag, short);
   }
 
   // ───────────────────────────── events ─────────────────────────────

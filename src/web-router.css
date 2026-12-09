@@ -1446,3 +1446,10 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 #routerStage .wr-grid-out-head .wr-out-strip { padding-top: 0; margin-top: 0; }
 .wr-sq-tag > .mtape-chinbox { width: 100%; height: 100%; }
 .wr-sq-tag > .mtape-chinbox .mtape-chin { font-size: 0.62rem; max-height: 100%; width: 82%; box-sizing: border-box; justify-content: center; }
+/* the short variant (square-vu.ts `short`): the bezel under the window half as tall, the case flush at the top of its
+   box (user, 2026-12-09: "move the meter up more", "cut the bezel in half as a variant of the meter"); the tape on the
+   half left (window foot y 252 → case foot 316 of the 300-high box from y 17) */
+.wr-theme-meters-wrap.wr-sq-meter.wr-sq-short { aspect-ratio: 400 / 300; }
+.wr-sq-short > .wr-sq-tag { top: 80.5%; bottom: 3.5%; }
+#routerStage .wr-mod-top > * { padding-top: 6px !important; }
+#routerStage .wr-grid-out-head .wr-out-strip { margin-top: -2px; }
