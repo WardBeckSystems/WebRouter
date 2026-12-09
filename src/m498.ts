@@ -44,7 +44,7 @@ export function m498Cells(c: RouterChannel, idx: number, _art: boolean, meter: (
           <div class="wr-chbars" data-chbars="${idx}" hidden title="${isRxRow(idx) ? "Every channel received (the VU shows the AMS-81's fold, what routes)" : 'Every channel of this input (shown when it has more than two)'}"></div>
         </div>
       </th>
-      <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${meter(aliasHtml('data-in-alias', idx, who))}</div></td>`;
+      <td class="wr-grid-inm wr-grid-two"><div class="wr-in-meter" id="wrInMeter${idx}" data-in-idx="${idx}" title="${c.name}: its meter. Click to play it.">${meter('')}</div></td>`;
 }
 
 /** Put `text` on input `row`'s second line (a soundcard's picker stays over it, invisible, to choose the device). */
@@ -73,12 +73,13 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   // the VUs as big as the module allows (user, 2026-12-08: "larger and overlapping … as close to the screw as
   // needed"): first under the head's screw, last over the foot's, in a zigzag (left, right, left …) so each overlaps
   // its neighbours top to bottom, side by side (no face hides another); in each side by OVER of their height
-  const OVER = 0.15;
+  // no name box on the VU (user, 2026-12-09: "delete the overly on the meter"): meter('') above
+  // one straight column, none overlapping (user, 2026-12-09: "make this a single row"; was a zigzag)
   const firstCell = container.querySelector<HTMLElement>(`#wrInMeter${rows[0]}`)?.closest('td') as HTMLElement | null;
   const wide = (firstCell ? firstCell.clientWidth : 175) - 16;
-  const h = Math.max(24, Math.min(150, wide / 2 - 2, (2 * (b - a)) / ((1 - OVER) * (n - 1) + 2)));
+  const h = Math.max(24, Math.min(150, wide, (b - a) / n - 4));
   const step = n > 1 ? (b - a - h) / (n - 1) : 0;
-  const swing = Math.max(0, (wide - h) / 2);
+  const swing = 0;
   if (container.style.getPropertyValue('--wr-fan-h') !== `${h.toFixed(0)}px`) container.style.setProperty('--wr-fan-h', `${h.toFixed(0)}px`);
   const lines: string[] = [];
   rows.forEach((r, i) => {
