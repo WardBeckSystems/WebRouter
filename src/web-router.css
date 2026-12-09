@@ -1470,3 +1470,6 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 /* POD02: the VU up more, its case's top tucked under the head row (user, 2026-12-09: "move meter up more") */
 #routerStage .wr-grid-out-head .wr-out-strip { margin-top: -9px; }
 #routerStage .wr-mod-top { position: relative; z-index: 2; }
+/* the outputs' MTR / RTR tags and names at the foot hidden (user, 2026-12-09: "hide these not needed"): the name is on
+   the tape over the VU; just the screw at the foot */
+#routerStage .wr-out-footbar { display: none !important; }
