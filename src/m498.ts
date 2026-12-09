@@ -89,8 +89,11 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   const lines: string[] = [];
   rows.forEach((r, i) => {
     const strip = container.querySelector<HTMLElement>(`#wrInStrip${r}`)!;
-    const want = a + h / 2 + i * step;
     const cell = rel(strip.closest('th')!.getBoundingClientRect());
+    // room to spare (a few inputs, the VU at its biggest): each beside its own row of crosspoints, not spread to the
+    // head and the foot (user, 2026-12-09: "when it's just the two of them the top meter does not need to be spaced up there")
+    const spare = (b - a) / n - 2 > h;
+    const want = spare ? Math.max(a + h / 2, Math.min(b - h / 2, (cell.t + cell.b) / 2)) : a + h / 2 + i * step;
     strip.style.transform = `translateY(${(want - (cell.t + cell.b) / 2).toFixed(1)}px)`;
     const meter = container.querySelector<HTMLElement>(`#wrInMeter${r}`);
     const mc = meter?.closest('td');
