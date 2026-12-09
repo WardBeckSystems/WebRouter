@@ -1,6 +1,7 @@
 /*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
 /**
- * MP8 INPUTS (was M498; user, 2026-12-08: "I would like to call this meter MP8"), two modules (user, 2026-12-04: "the M498 should be two modules... meters evenly spaced … then
+ * The router's INPUTS (was the M498; user, 2026-12-08: "call this meter MP8", "the M498 should be a RX8"), two modules:
+ * the RX-8 (screens) and the MP8 (meters) (user, 2026-12-04: "the M498 should be two modules... meters evenly spaced … then
  * DOT matrix two line to describe each source"): a two-line red dot-matrix screen per input, then its meters,
  * one VU a row. The router's grid puts each input's two cells at the head of its row of crosspoints.
  */
@@ -10,9 +11,10 @@ import { FAN_COLS, IN_COLOURS, IN_SOUNDCARD, INPUTS, isRxRow } from './kit';
 import { setDotName } from '../../src/views/xtm/lib/dot-name';
 import { aliasHtml } from './rx8';
 
-/** The MP8's head: WBS · screw · MP8 over the screens, a screw over the meters. */
-export const M498_TOP = `<th class="wr-grid-inn"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>MP8</span></div></th>
-                <th class="wr-grid-inm"><i class="dv-screw"></i></th>`;
+/** The heads (user, 2026-12-08: "call this meter MP8", "the M498 should be a RX8 … it's an 8 channel"): the screens
+ *  module an RX-8 (eight inputs, picked and named as the receivers' RX-8), the meters module the MP8. */
+export const M498_TOP = `<th class="wr-grid-inn"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>RX-8</span></div></th>
+                <th class="wr-grid-inm"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>MP8</span></div></th>`;
 
 /** The MP8's foot: INPUTS and the screws. */
 export const M498_FOOT = `<td class="wr-grid-inn"><div class="wr-pair-names">INPUTS</div><i class="dv-screw"></i></td><td class="wr-grid-inm"><i class="dv-screw"></i></td>`;
