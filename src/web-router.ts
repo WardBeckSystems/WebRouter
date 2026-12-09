@@ -15,6 +15,8 @@
  * chosen network (AES67 / RAVENNA / SAP) or MoIP stream into its own MXL ring.
  */
 
+import { onState } from '../../src/state/statebase';
+import { refill } from '../../src/modules/masking-tape';
 import {
   type BrowserTabInfo,
   DEFAULT_BITBUDDY_CONFIG,
@@ -1165,6 +1167,11 @@ export class WebRouter {
   // ── FALL BACK WHEN SILENT (user, 2026-12-09): per output a second input, taken while its own is silent ──────────
   /** output → its fall-back input (kept in this browser) */
   private fallback: Record<number, number> = (() => { try { return JSON.parse(localStorage.getItem('wr.fallback') || '{}'); } catch { return {}; } })();
+  /** the router's picks and names changed in another window (the statebase): read again, drawn again */
+  private stateHooked = onState((k) => k.startsWith('wr.') || k.startsWith('xtm.router'), () => {
+    refill(this.fallback as Record<string, unknown>, 'wr.fallback');
+    if (this.built) this.refresh();
+  });
   /** output → the input it fell back from (on its fall-back now) */
   private onFb = new Map<number, number>();
   /** output → since when its input has been silent (or, on fall-back, back) */

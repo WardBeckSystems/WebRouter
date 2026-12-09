@@ -4,6 +4,8 @@
  * (M498, the output modules, the receivers and their AMS-81s) agree on.
  */
 
+import { onState } from '../../src/state/statebase';
+import { refill } from '../../src/modules/masking-tape';
 import type { RouterChannel } from './types';
 
 export const INPUTS: RouterChannel[] = [
@@ -67,6 +69,7 @@ export const isRouterCol = (c: number) => c >= OUT_ROUTER && c < OUT_ROUTER + RO
 /** An input that receives (user, 2026-12-09: "i want to be able to rx anything"): row → the RX-8 line it plays (its
  *  AMS-81 fold, wbs-rx<n>-ams81), in place of what the row is by itself. Kept per browser (wr.rowRx). */
 export const ROW_RX: Record<number, number> = (() => { try { return JSON.parse(localStorage.getItem('wr.rowRx') || '{}'); } catch { return {}; } })();
+onState((k) => k === 'wr.rowRx', () => refill(ROW_RX as Record<string, unknown>, 'wr.rowRx'));
 export const saveRowRx = (): void => { try { localStorage.setItem('wr.rowRx', JSON.stringify(ROW_RX)); } catch { /* ignore */ } };
 export const ROW_FLOW = (row: number): string | null => ROW_RX[row] !== undefined ? `wbs-rx${ROW_RX[row] + 1}-ams81` :
   row === 0 ? 'wbs-flow-master-stereo' : row === 1 ? null : row <= 5 ? 'wbs-flow-ref-tone' : row === 6 ? 'wbs-flow-bit-spitter'
