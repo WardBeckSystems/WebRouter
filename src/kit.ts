@@ -64,7 +64,11 @@ export const OUT_ROUTER = 12;
 export const ROUTER_OUTS = 12;
 export const isRouterCol = (c: number) => c >= OUT_ROUTER && c < OUT_ROUTER + ROUTER_OUTS;
 /** The MXL flow an input row is in the TAP (what a router output takes); null: the browser's own (the tab) */
-export const ROW_FLOW = (row: number): string | null =>
+/** An input that receives (user, 2026-12-09: "i want to be able to rx anything"): row → the RX-8 line it plays (its
+ *  AMS-81 fold, wbs-rx<n>-ams81), in place of what the row is by itself. Kept per browser (wr.rowRx). */
+export const ROW_RX: Record<number, number> = (() => { try { return JSON.parse(localStorage.getItem('wr.rowRx') || '{}'); } catch { return {}; } })();
+export const saveRowRx = (): void => { try { localStorage.setItem('wr.rowRx', JSON.stringify(ROW_RX)); } catch { /* ignore */ } };
+export const ROW_FLOW = (row: number): string | null => ROW_RX[row] !== undefined ? `wbs-rx${ROW_RX[row] + 1}-ams81` :
   row === 0 ? 'wbs-flow-master-stereo' : row === 1 ? null : row <= 5 ? 'wbs-flow-ref-tone' : row === 6 ? 'wbs-flow-bit-spitter'
     : row === 7 ? 'wbs-network-ams81' : null;
 

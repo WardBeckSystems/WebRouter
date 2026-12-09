@@ -189,6 +189,17 @@ export class Rx8 {
     return n === undefined ? '' : this.alias[n];
   }
 
+  /** Line n receives `ref` (a router input picked a stream: the RX-8 line under it takes it). */
+  assign(n: number, ref: string): void {
+    if (this.choice[n] === ref) return;
+    this.choice[n] = ref;
+    this.save();
+    this.key = '';
+    if (ref) this.start(n); else this.stop(n);
+    this.render();
+    this.host.changed();
+  }
+
   /** The lines with a stream, for the AMS-81s' pickers: [stream ref, name]. */
   picks(): { ref: string; name: string; n: number }[] {
     return lines.filter((n) => this.choice[n]).map((n) => ({ ref: this.choice[n], name: this.name(n), n }));
