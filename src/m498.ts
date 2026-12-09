@@ -68,7 +68,9 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   const foot = container.querySelector('tfoot');
   if (!top || !foot) return [];
   const rows = INPUTS.map((_, r) => r).filter((r) => (container.querySelector(`#wrInStrip${r}`)?.closest('tr') as HTMLElement | null)?.offsetHeight);
-  const a = rel(top.getBoundingClientRect()).b + 2, b = rel(foot.getBoundingClientRect()).t - 2;
+  // the last VU down to the MP8's foot screw (user, 2026-12-09: "move them all down so the bottom meter kisses the screw")
+  const screw = foot.querySelector('.wr-grid-inm .dv-screw');
+  const a = rel(top.getBoundingClientRect()).b + 2, b = screw ? rel(screw.getBoundingClientRect()).t - 1 : rel(foot.getBoundingClientRect()).t - 2;
   const n = Math.max(1, rows.length);
   // the VUs as big as the module allows (user, 2026-12-08: "larger and overlapping … as close to the screw as
   // needed"): first under the head's screw, last over the foot's, in a zigzag (left, right, left …) so each overlaps
