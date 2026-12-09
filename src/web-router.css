@@ -1325,6 +1325,10 @@ html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { overflow: visibl
 .wr-wires.wr-fans { z-index: 4; }
 .wr-fan { fill: none; stroke: #ff3b2f; stroke-width: 1.4; stroke-linecap: round; opacity: 0.4; }
 .wr-fan.live { opacity: 0.9; }
+/* the MP8's VUs fanned with their screens, as tall as the spacing allows (user, 2026-12-08: "the inputs and meters
+   spaced out", "larger meters"): out of the row's flow, centred on it, m498.ts fanScreens moves each to its screen */
+html body #routerStage .wr-grid > tbody > tr > td.wr-grid-two { overflow: visible; position: relative; }
+#routerStage .wr-grid-two .wr-in-meter { position: absolute; left: 8px; right: 8px; top: 50%; width: auto; z-index: 3; }
 
 /* ───── RX-8 (rx8.ts): eight receivers, first in the receivers tab ─────
    A line per receiver: its red picker (the stream, by its received name), under it the yellow alias (8 characters,
@@ -1351,10 +1355,10 @@ html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { overflow: visibl
 .wr-in-sel .wr-rx8-alias { height: calc(var(--wbs-row, 22px) - 1px); }
 .wr-in-sel > .wr-strip-top[hidden] { display: none !important; }
 
-/* The M498 (user, 2026-12-06: "bigger meter", "the name below it", "snakes to the router"): each VU as tall as its
-   row, the yellow alias as wide as the red screen over it, and every input's snake on to the matrix (web-router.ts) */
-html body #routerStage .wr-grid-two .wr-in-meter { height: var(--wr-row) !important; padding: 0 !important; border: 0; }
-html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) { height: var(--wr-row) !important; max-height: var(--wr-row) !important; }
+/* The MP8 (user, 2026-12-06: "bigger meter", "the name below it", "snakes to the router"): each VU as tall as the fan's
+   spacing (--wr-fan-h, m498.ts), the yellow alias as wide as the red screen over it, and every input's snake on to the matrix (web-router.ts) */
+html body #routerStage .wr-grid-two .wr-in-meter { --h: var(--wr-fan-h, var(--wr-row)); height: var(--h) !important; margin-top: calc(var(--h) / -2); padding: 0 !important; border: 0; }
+html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) { height: var(--h) !important; max-height: var(--h) !important; }
 #routerStage .wr-grid-two .wr-in-sel .wr-rx8-alias { width: 100% !important; max-width: 100% !important; box-sizing: border-box; }
 .wr-wire.wr-snake { opacity: 0.3; }
 .wr-wire.wr-snake.live { opacity: 0.8; }

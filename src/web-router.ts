@@ -42,7 +42,7 @@ import {
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
 import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml } from './receiver';
-import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens } from './m498';
+import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens, meterFace } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
 import { chinClick } from '../../src/modules/masking-tape';
 import { HwOutputs, HW_OUT_MODULE } from './hw-outputs';
@@ -1706,24 +1706,29 @@ export class WebRouter {
         if (d) paths.push(`<path d="${d}" stroke="${colour}" class="${cls}"/>`);
         return;
       }
-      // from the meters module's edge (the names module is left of it)
-      const s0 = rel((wrap.querySelector(`#wrInMeter${r}`) ?? strip).getBoundingClientRect());
+      // from the meters module's edge (the names module is left of it): the VU stands where the MP8 fans it, so its
+      // wire leaves the VU's face and curves to its own row at the module's edge
+      const cellEl = wrap.querySelector(`#wrInMeter${r}`)?.closest('td') ?? strip;
+      const s0 = rel(cellEl.getBoundingClientRect());
+      const face = meterFace(wrap, r, rel);
       const cols = routed.filter((c) => btns.has(`${r},${c}`));
       const rowBtns = OUTPUTS.map((_, c) => btns.get(`${r},${c}`)!).filter(Boolean);
       if (!rowBtns.length) return;
       // the row's own centre: its two columns of buttons sit 5 px up and 5 px down of it
       const y = rowBtns.reduce((a, b) => a + (b.t + b.b) / 2, 0) / rowBtns.length;
+      const fy = face ? (face.t + face.b) / 2 : y;
+      const lead = face ? `M${(face.r + 2).toFixed(1)},${fy.toFixed(1)}C${((face.r + s0.r) / 2).toFixed(1)},${fy.toFixed(1)} ${((face.r + s0.r) / 2).toFixed(1)},${y.toFixed(1)} ${s0.r.toFixed(1)},${y.toFixed(1)}` : '';
       // every input's snake to the router (user, 2026-12-06: "snakes to the router"): from its VU to the matrix's
       // edge, dim until it makes a crosspoint
       if (!cols.length) {
         const edge = Math.min(...rowBtns.map((b) => b.l));
         const m = rel((wrap.querySelector('.wr-mod-top > .wr-grid-inm') ?? strip).getBoundingClientRect());
-        paths.push(`<path d="M${s0.r},${y}H${Math.max(s0.r, Math.min(edge - GAP, m.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
+        paths.push(`<path d="${lead}M${s0.r},${y}H${Math.max(s0.r, Math.min(edge - GAP, m.r + 6))}" stroke="${colour}" class="wr-wire wr-snake${live ? ' live' : ''}"/>`);
         return;
       }
       const far = btns.get(`${r},${Math.max(...cols)}`)!;
       // Along the row: from the strip to the last crosspoint it makes
-      let d = run(y, s0.r, far.l - GAP, rowBtns.filter((b) => b !== far).map((b) => [b.l, b.r]), true);
+      let d = lead + run(y, s0.r, far.l - GAP, rowBtns.filter((b) => b !== far).map((b) => [b.l, b.r]), true);
       for (const c of cols) {
         const b = btns.get(`${r},${c}`)!;
         const x = (b.l + b.r) / 2;
