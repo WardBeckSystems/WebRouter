@@ -927,7 +927,8 @@ export class WebRouter {
       const t = el.closest('button');
       if (!t || !root.contains(t)) return;
       const d = t.dataset;
-      if (d.row !== undefined) return this.toggleCrosspoint(+d.row, +(d.col ?? 0));
+      if (d.fbRow !== undefined) return this.toggleFallback(+d.fbRow, +d.fbCol!);
+      if (d.row !== undefined) { this.onFb.delete(+(d.col ?? 0)); return this.toggleCrosspoint(+d.row, +(d.col ?? 0)); }
       if (d.inIdx !== undefined) return this.selectInput(+d.inIdx);
       if (d.outDim !== undefined) return this.toggleOut('dim', +d.outDim);
       if (d.lowHz !== undefined) {
@@ -1159,6 +1160,49 @@ export class WebRouter {
       ? FLOW_BITS
       : this.pod33Engaged ? FLOW_TONE : FLOW_MASTER;
     this.onFlowHint?.(flow);
+  }
+
+  // ── FALL BACK WHEN SILENT (user, 2026-12-09): per output a second input, taken while its own is silent ──────────
+  /** output → its fall-back input (kept in this browser) */
+  private fallback: Record<number, number> = (() => { try { return JSON.parse(localStorage.getItem('wr.fallback') || '{}'); } catch { return {}; } })();
+  /** output → the input it fell back from (on its fall-back now) */
+  private onFb = new Map<number, number>();
+  /** output → since when its input has been silent (or, on fall-back, back) */
+  private fbSince = new Map<number, number>();
+
+  toggleFallback(row: number, col: number): void {
+    if (this.fallback[col] === row) { delete this.fallback[col]; if (this.onFb.has(col)) { const m = this.onFb.get(col)!; this.onFb.delete(col); this.toggleCrosspoint(m, col); } }
+    else this.fallback[col] = row;
+    try { localStorage.setItem('wr.fallback', JSON.stringify(this.fallback)); } catch { /* none */ }
+    this.paintFallback();
+  }
+
+  private paintFallback(): void {
+    this.container.querySelectorAll<HTMLElement>('.wr-fb-btn[data-fb-row]').forEach((b) => {
+      const r = +b.dataset.fbRow!, c = +b.dataset.fbCol!;
+      b.classList.toggle('set', this.fallback[c] === r);
+      b.classList.toggle('taken', this.fallback[c] === r && this.onFb.has(c));
+    });
+  }
+
+  /** Each frame: an output whose input has been silent (below −60 dBFS) 3 s takes its fall-back (if that has
+   *  signal); on its fall-back, its own input back for 1 s returns it. */
+  private fallbackTick(rowDb: [number, number][]): void {
+    const now = performance.now(), loud = (r: number) => Math.max(...(rowDb[r] ?? [-120, -120])) > -60;
+    for (const [k, fb] of Object.entries(this.fallback)) {
+      const col = +k;
+      const back = this.onFb.get(col);
+      if (back !== undefined) {
+        if (!loud(back)) { this.fbSince.delete(col); continue; }
+        if (!this.fbSince.has(col)) this.fbSince.set(col, now);
+        if (now - this.fbSince.get(col)! >= 1000) { this.onFb.delete(col); this.fbSince.delete(col); if (!this.matrix[back][col]) this.toggleCrosspoint(back, col); this.paintFallback(); }
+        continue;
+      }
+      const main = this.matrix.findIndex((r) => r[col]);
+      if (main < 0 || main === fb || loud(main) || !loud(fb) || !this.canRoute(fb, col)) { this.fbSince.delete(col); continue; }
+      if (!this.fbSince.has(col)) this.fbSince.set(col, now);
+      if (now - this.fbSince.get(col)! >= 3000) { this.fbSince.delete(col); this.toggleCrosspoint(fb, col); this.onFb.set(col, main); this.paintFallback(); }
+    }
   }
 
   toggleCrosspoint(row: number, col: number): void {
@@ -1649,6 +1693,7 @@ export class WebRouter {
     const root = this.container;
     // Only a possible route is a button; without the TAP only the tab and sound card remain
     root.classList.toggle('wr-tap-off', !this.daemonOnline);
+    this.paintFallback();
     root.querySelectorAll<HTMLButtonElement>('.wr-matrix-btn[data-row]').forEach((b) => {
       const ok = this.canRoute(+b.dataset.row!, +b.dataset.col!);
       b.classList.toggle('wr-na', !ok);
@@ -2054,6 +2099,7 @@ export class WebRouter {
     // the mirror's needles only while the second rack shows (lazy)
     if (this.container.querySelector<HTMLElement>('.wr-part-2')?.offsetWidth) rowDb.forEach((db, i) => this.setMeter(n.mL[i], n.mR[i], db[0], db[1], n.mP[i], rowP[i]));
     this.drawChannelBars();
+    this.fallbackTick(rowDb);
     // A connected crosspoint's red LED glows while signal goes through it (if it glows it goes; user, 2026-12-03)
     this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => {
       const r = +b.dataset.row!, o = +b.dataset.col!;

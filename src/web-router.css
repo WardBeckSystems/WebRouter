@@ -1453,3 +1453,12 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 .wr-sq-short > .wr-sq-tag { top: 80.5%; bottom: 3.5%; }
 #routerStage .wr-mod-top > * { padding-top: 6px !important; }
 #routerStage .wr-grid-out-head .wr-out-strip { margin-top: -2px; }
+
+/* FALL BACK WHEN SILENT (web-router.ts toggleFallback): a light grey key to the right of each crosspoint; set: its LED
+   white, taken (the output on its fall-back now): it glows */
+.wr-td-crosspoint:has(.wr-fb-btn) { white-space: nowrap; }
+.wr-fb-btn { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 3px; padding: 0; vertical-align: middle; cursor: pointer;
+  background: linear-gradient(180deg, #d9dcdf, #aeb3b8); border: 1px solid #5d6268; border-radius: 3px; box-shadow: 0 1px 0 #0c0e10; }
+.wr-fb-btn .wr-matrix-led { width: 6px; height: 6px; border-radius: 1px; background: #8a9096; box-shadow: none; }
+.wr-fb-btn.set .wr-matrix-led { background: #fff; box-shadow: 0 0 3px #fff; }
+.wr-fb-btn.taken { box-shadow: 0 0 8px rgba(255, 255, 255, 0.85); }

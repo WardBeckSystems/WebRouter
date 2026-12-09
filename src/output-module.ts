@@ -33,6 +33,9 @@ export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = 
         <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} → ${o.name}" aria-label="${c.name} to ${o.name}">
           <span class="wr-matrix-led"></span>
         </button>
+        <!-- FALL BACK WHEN SILENT, light grey to the right of the crosspoint (user, 2026-12-09: "a second row called
+             fall back when silent", "to the right of the main button", "should be light grey") -->
+        <button type="button" class="wr-fb-btn" data-fb-row="${idx}" data-fb-col="${col}" title="${c.name}: ${o.name}'s FALL BACK WHEN SILENT (its input quiet 3 s → this one, back when it returns)" aria-label="${c.name} as ${o.name}'s fall back when silent"><span class="wr-matrix-led"></span></button>
       </td>`).join('');
 }
 
