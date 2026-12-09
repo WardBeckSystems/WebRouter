@@ -16,14 +16,14 @@ export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CU
 export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
 
 /**
- * An output's tag (MTR 1 … / RTR 1 …), its name and its tape: at the module's foot, between the last key and the
+ * An output's tag (MTR 1 … / RTR 1 …) and its name: at the module's foot (its tape is on the VU's black), between the last key and the
  * screw (user, 2026-12-08: "the MTR and RTR can be between the last button and the bottom screw"; was on the VU's black).
  */
 export function outputTagRow(c: RouterChannel, idx: number, pod33LowHz: 400 | 100): string {
   const tag = c.pill === 'mxl'
     ? `<button type="button" class="wr-strip-tag wr-pill-mxl wr-btn-open-flow" data-open-flow="${idx}" title="Open the ${c.name} MXL transmitter">${c.tag}</button>`
     : `<span class="wr-strip-tag wr-pill-${c.pill}">${c.tag}</span>`;
-  return `<div class="wr-out-footbar"><div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}${chinHtml(outTapes, `out${idx}`)}</div></div>`;
+  return `<div class="wr-out-footbar"><div class="wr-strip-top wr-out-tagrow">${tag}${outName(idx, pod33LowHz)}</div></div>`;
 }
 
 /** Input `idx`'s crosspoints, one per column of `cols` (a rack's eight), lit in the input's colour. */
@@ -55,7 +55,8 @@ export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', _po
     <${cell} class="wr-grid-out-head wr-grid-out wr-pair${idx >= OUT_CUE ? ' wr-tap-only' : ''}"${cell === 'th' ? ' scope="colgroup"' : ''}>
       <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
         <!-- its tag and name are at the module's foot (outputTagRow) -->
-        ${meter('')}
+        <!-- its masking tape on the VU's black (user, 2026-12-09: "then masking tape on the VU") -->
+        ${meter(chinHtml(outTapes, `out${idx}`, '', '', true))}
         ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends, shown when it has more than two"></div>` : ''}
       </div>
     </${cell}>`;

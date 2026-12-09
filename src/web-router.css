@@ -1438,3 +1438,11 @@ html body .routing-unit .wr-grid .wr-matrix-btn.connected.connected[style*="--in
 html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) !important; height: var(--h) !important; max-width: 100%; flex: none; }
 /* the output's tag row at its module's foot, between the last key and the screw: the black of the VU's case, as a bar */
 #routerStage .wr-out-footbar { display: flex; align-items: center; justify-content: center; height: 16px; margin: 0 6px 4px; padding: 0 4px; background: #0b0c0e; border-radius: 2px; overflow: hidden; }
+
+/* POD02: the VU up under the top screw, almost kissing it (user, 2026-12-09: "I would like the meter up kissing the
+   screw almost"); its masking tape on the case's black under the window ("then masking tape on the VU") */
+#routerStage .wr-mod-top > * { padding-bottom: 0 !important; }
+#routerStage .wr-grid-out-head { padding-top: 0 !important; vertical-align: top; }
+#routerStage .wr-grid-out-head .wr-out-strip { padding-top: 0; margin-top: 0; }
+.wr-sq-tag > .mtape-chinbox { width: 100%; height: 100%; }
+.wr-sq-tag > .mtape-chinbox .mtape-chin { font-size: 0.62rem; max-height: 100%; width: 82%; box-sizing: border-box; justify-content: center; }
