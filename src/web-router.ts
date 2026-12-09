@@ -1273,7 +1273,7 @@ export class WebRouter {
     else if (idx === IN_BITBUDDY) this.setBitBuddy(true, false);
     else if (isRxRow(idx)) this.startReceiver(idx);
     else if (audio) {
-      if (idx === IN_SOUNDCARD) audio.connectSoundCard(this.scDevice || null);
+      if (idx === IN_SOUNDCARD) Promise.resolve(audio.connectSoundCard(this.scDevice || null)).catch(() => {}); // refused: the input's own lamp says so, not an uncaught error
       else if (idx === 1) audio.connectSystemAudio('browser');
     }
     this.syncMonitor();
