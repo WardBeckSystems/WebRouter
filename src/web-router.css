@@ -1328,7 +1328,11 @@ html body #routerStage .wr-grid > tbody > tr > th.wr-grid-two { overflow: visibl
 /* the MP8's VUs fanned with their screens, as tall as the spacing allows (user, 2026-12-08: "the inputs and meters
    spaced out", "larger meters"): out of the row's flow, centred on it, m498.ts fanScreens moves each to its screen */
 html body #routerStage .wr-grid > tbody > tr > td.wr-grid-two { overflow: visible; position: relative; }
-#routerStage .wr-grid-two .wr-in-meter { position: absolute; left: 8px; right: 8px; top: 50%; width: auto; z-index: 3; }
+/* the full width of the module (user, 2026-12-09: "bigger meters"), edge to edge of its cell */
+#routerStage .wr-grid-two .wr-in-meter { position: absolute; left: 50%; top: 50%; width: calc(var(--wr-fan-h, 40px) * 364 / 256); margin-left: calc(var(--wr-fan-h, 40px) * -182 / 256); z-index: 3; }
+/* the cropped face fills its box (it was drawn square, 70 % of the box wide) */
+html body #routerStage .wr-grid-two .wr-in-meter > .wr-theme-meters-wrap.wr-sq-crop { width: calc(var(--h) * 364 / 256) !important; min-width: calc(var(--h) * 364 / 256) !important; aspect-ratio: auto !important; }
+html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-crop > svg { width: 100% !important; max-width: none !important; }
 
 /* ───── RX-8 (rx8.ts): eight receivers, first in the receivers tab ─────
    A line per receiver: its red picker (the stream, by its received name), under it the yellow alias (8 characters,

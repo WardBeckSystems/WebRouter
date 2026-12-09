@@ -76,7 +76,9 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   // no name box on the VU (user, 2026-12-09: "delete the overly on the meter"): meter('') above
   // one straight column, none overlapping (user, 2026-12-09: "make this a single row"; was a zigzag)
   const firstCell = container.querySelector<HTMLElement>(`#wrInMeter${rows[0]}`)?.closest('td') as HTMLElement | null;
-  const wide = (firstCell ? firstCell.clientWidth : 175) - 6;
+  // as wide as the MP8 module allows (user, 2026-12-09: "bigger meters"), not its narrower cell: the VU centred on the
+  // cell, spilling past it (web-router.css)
+  const wide = (firstCell ? firstCell.clientWidth : 175) - 4;
   // the short VU (4:3, cropped: user, 2026-12-09 "can we crop these an redice the padding"): as tall as the spacing
   const h = Math.max(24, Math.min(150, wide * 0.7, (b - a) / n - 2));
   const step = n > 1 ? (b - a - h) / (n - 1) : 0;
