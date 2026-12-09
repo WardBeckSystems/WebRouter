@@ -761,7 +761,7 @@ export class WebRouter {
     const part = (n: 1 | 2, outs: number[]) => {
       const cols = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outs.map((i) => `<col class="wr-col-s${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
       const top = `<tr class="wr-mod-top" aria-hidden="true">${M498_TOP}${outs.map((a) => outputTop(a)).join('')}</tr>`;
-      const foot = `<tr class="wr-mod-foot" aria-hidden="true">${M498_FOOT}${outs.map((a) => outputFoot(a)).join('')}</tr>`;
+      const foot = `<tr class="wr-mod-foot" aria-hidden="true">${M498_FOOT}${outs.map((a) => outputFoot(a, this.pod33LowHz)).join('')}</tr>`;
       const heads = `<tr>
               <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
               ${outs.map((a) => this.renderOutputCell(OUTPUTS[a], a)).join('')}

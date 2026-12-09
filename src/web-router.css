@@ -1381,14 +1381,14 @@ html body #routerStage .wr-grid-two .wr-in-meter :is(.wr-theme-meter-svg, svg) {
 .wr-theme-meters-wrap.wr-sq-meter { position: relative; width: 100%; max-width: 150px; aspect-ratio: 1; margin: 0 auto; }
 .wr-sq-meter > svg { width: 100%; height: 100%; display: block; }
 .wr-sq-tag { position: absolute; left: 7%; right: 7%; top: 78%; bottom: 6%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-#routerStage .wr-sq-tag .wr-out-tagrow { margin: 0; gap: 4px; min-width: 0; }
-#routerStage .wr-sq-tag .wr-strip-tag { font-size: 0.54rem; line-height: 1.3; padding: 0 4px; margin: 0; flex: none; }
-#routerStage .wr-sq-tag .wr-strip-name { color: #e6eaee; font-size: 0.56rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#routerStage :is(.wr-sq-tag, .wr-out-footbar) .wr-out-tagrow { margin: 0; gap: 4px; min-width: 0; }
+#routerStage :is(.wr-sq-tag, .wr-out-footbar) .wr-strip-tag { font-size: 0.54rem; line-height: 1.3; padding: 0 4px; margin: 0; flex: none; }
+#routerStage :is(.wr-sq-tag, .wr-out-footbar) .wr-strip-name { color: #e6eaee; font-size: 0.56rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 /* a piece of masking tape on an output meter's black (user, 2026-12-08): bare, the room right of the name takes the
    click; taped, the tape takes the name's place (the 400 Hz and MXL names stay: they are keys) */
-.wr-sq-tag .mtape-chinbox { flex: 1 1 0; min-width: 10px; align-self: stretch; }
-.wr-sq-tag .wr-out-tagrow:has(.mtape-chin) span.wr-strip-name { display: none; }
-.wr-sq-tag .mtape-chinbox .mtape-chin { font-size: 0.56rem; }
+:is(.wr-sq-tag, .wr-out-footbar) .mtape-chinbox { flex: 1 1 0; min-width: 10px; align-self: stretch; }
+:is(.wr-sq-tag, .wr-out-footbar) .wr-out-tagrow:has(.mtape-chin) span.wr-strip-name { display: none; }
+:is(.wr-sq-tag, .wr-out-footbar) .mtape-chinbox .mtape-chin { font-size: 0.56rem; }
 
 /* AMS-81 (user, 2026-12-08: "should be the same faders and knobs as the eq M462 and the fader of the M470F"): the M470F's
    P&G fader (pg-fader.css .pgf) in the strip's 52 × 400 px, its scale on the left; the M462's knob (insert-rack.ts
@@ -1436,3 +1436,5 @@ html body .routing-unit .wr-grid .wr-matrix-btn.connected.connected[style*="--in
 html body .routing-unit .wr-grid .wr-matrix-btn.connected.connected[style*="--in-c"] .wr-matrix-led { background: color-mix(in srgb, var(--in-c) 40%, #fff); box-shadow: none; }
 /* the MP8's VU case is square at the fan's height, so its bezel (and the alias on it) is the face's width */
 html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) !important; height: var(--h) !important; max-width: 100%; flex: none; }
+/* the output's tag row at its module's foot, between the last key and the screw: the black of the VU's case, as a bar */
+#routerStage .wr-out-footbar { display: flex; align-items: center; justify-content: center; height: 16px; margin: 0 6px 4px; padding: 0 4px; background: #0b0c0e; border-radius: 2px; overflow: hidden; }
