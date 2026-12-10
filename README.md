@@ -103,6 +103,8 @@ the router is the tab and the sound card only.
 - [XTM.WBSps.ca](https://github.com/WardBeckSystems/XTM.WBSps.ca): the `WebRouter/` submodule, the **routing** view
   in the footer's OUTPUTS drop-up and the **receivers** view in INPUTS.
 
+Test procedure and link check: [TEST.md](TEST.md).
+
 ---
 
 © 2026 Ward-Beck Systems ([Ward-Beck.ca](https://ward-beck.ca)). All rights reserved.

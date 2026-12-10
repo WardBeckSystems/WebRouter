@@ -1,0 +1,14 @@
+{
+  "views": [
+    {"view": "routing", "selectors": {".wr-td-crosspoint": 8, ".wr-matrix-btn": 8}},
+    {"view": "receivers", "minModules": 4, "models": ["RX-8", "AMS-81"]}
+  ],
+  "api": [
+    {"path": "/api/status", "keys": ["routes", "sources"]},
+    {"path": "/api/receiver", "keys": ["network", "moip"]},
+    {"path": "/api/ams81", "keys": ["network", "moip"]},
+    {"path": "/api/hw", "keys": ["outputs", "sources", "links"]},
+    {"path": "/api/testpoint", "keys": ["active", "point"]},
+    {"path": "/api/aes67", "keys": ["transmitters"]}
+  ]
+}
