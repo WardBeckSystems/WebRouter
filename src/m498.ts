@@ -1,4 +1,4 @@
-/*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
  * The router's INPUTS (was the M498; user, 2026-12-08: "call this meter MP8", "the M498 should be a RX8"), two modules:
  * the RX-8 (screens) and the MP8 (meters) (user, 2026-12-04: "the M498 should be two modules... meters evenly spaced … then

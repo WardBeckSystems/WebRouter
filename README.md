@@ -107,4 +107,4 @@ Test procedure and link check: [TEST.md](TEST.md).
 
 ---
 
-© 2026 Ward-Beck Systems ([Ward-Beck.ca](https://ward-beck.ca)). All rights reserved.
+© 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the [Apache License 2.0](LICENSE). Ward-Beck Systems is a trademark ([Ward-Beck.ca](https://ward-beck.ca)).

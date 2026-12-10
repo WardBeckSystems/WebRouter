@@ -1,4 +1,4 @@
-/*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
  * AMS-81: a receiver's fold-down to stereo, as four pair modules (1/2 … 7/8): a pan, a fader with its
  * channel's meter beside it, CH ON (the preset keys A–D and Lo/Ro, and the pair keys, sit on the receiver's

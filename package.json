@@ -3,7 +3,7 @@
   "version": "2.2.6",
   "private": true,
   "description": "Ward-Beck Systems Web Router: browser routing console (5×7 crosspoint matrix, POD-33 and ABB-1 sources).",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "src/index.ts",
   "exports": {

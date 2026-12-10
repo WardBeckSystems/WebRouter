@@ -1,4 +1,4 @@
-/*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
  * RX-8: eight receivers on one module, first in the receivers tab (user, 2026-12-06: "a module that is 8 receivers.
  * slot 1. then each is a red drop down" … "8 inputs, 8 ams that are in the back ground" … "when a receiver has a fold

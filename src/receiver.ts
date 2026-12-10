@@ -1,4 +1,4 @@
-/*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
+/*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (1@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
 /**
  * A receiver (CH 8 Network) in the receivers tab: its module, the AMS-81 presets on top, its
  * eye, then (stuck to the foot) its name, the picker of the RX-8's lines (by their aliases; the RX-8, rx8.ts, picks
