@@ -471,9 +471,12 @@ export class WebRouter {
 
   /** Router output `n` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD 22 should show up in the
    *  list", "since they are a decision they generate something"): its POD02 module and what is routed into it, e.g.
-   *  "POD02 RTR 5 · REF 1 1kHz -18"; nothing routed: "POD02 RTR 5". */
+   *  "POD02 RTR 5 · REF 1 1kHz -18"; nothing routed: "POD02 RTR 5"; written on its masking tape: what the tape says. */
   routerOutLabel(n: number): string {
     const col = OUT_ROUTER + n - 1;
+    // its masking tape is its name (user, 2026-12-09: "all these should have names... this is what the masking tape shall be")
+    const tape = (outTapes.text[`out${col}`] ?? '').trim();
+    if (tape) return tape;
     const row = this.matrix.findIndex((r) => r[col]);
     const what = row >= 0 ? this.sourceName(row) : '';
     return `POD02 RTR ${n}${what ? ` · ${what}` : ''}`;
