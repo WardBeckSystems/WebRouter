@@ -5,8 +5,9 @@
  * wbs-flow-browser-tab like any other input (the TAP's apps/router ingest.rs): router outputs, faders, PLACEMENT, meters.
  *
  * The tab's stream → its own AudioContext at 48 kHz (another rate is resampled here) → an AudioWorklet (ScriptProcessor
- * where there is none) that hands over 40 ms at a time → POST /api/ingest/browser-tab, raw little-endian Float32,
- * interleaved L R. One POST at a time (the page has six connections to the TAP): what comes in meanwhile waits and
+ * where there is none) that hands over 40 ms at a time → raw little-endian Float32, interleaved L R, as binary messages
+ * on one WebSocket to /api/ingest/browser-tab (user, 2026-12-09: a page of browser-tab 204s, 25 POSTs a second). A TAP
+ * without the socket: POST, one at a time (the page has six connections to the TAP); what comes in meanwhile waits and
  * goes with the next; more than 200 ms waiting, the oldest goes. ~40 ms late in the TAP (its queue) plus the trip.
  */
 
@@ -48,6 +49,10 @@ export class TabUplink {
   /** the resampler's carry: where the next output frame is (input frames, -1 … 0 = between the last frame and this) */
   private rsT = 0;
   private rsPrev: [number, number] = [0, 0];
+  /** the socket the audio goes on (null: not open yet, or POSTs) */
+  private ws: WebSocket | null = null;
+  /** the socket failed: POST instead until this time */
+  private postUntil = 0;
   /** bumped on every start / stop: a start still opening when stopped does not go on */
   private gen = 0;
 
@@ -71,6 +76,33 @@ export class TabUplink {
     this.ctx = null;
     this.wait = [];
     this.waitFrames = 0;
+    this.closeSocket();
+  }
+
+  private closeSocket(): void {
+    const ws = this.ws;
+    this.ws = null;
+    if (ws) { ws.onclose = null; ws.onerror = null; try { ws.close(); } catch { /* gone */ } }
+  }
+
+  /** The socket, opened when wanted; null while it opens, or when POSTs are the way (it failed lately). */
+  private socket(): WebSocket | null {
+    if (this.ws) return this.ws.readyState === WebSocket.OPEN ? this.ws : null;
+    if (performance.now() < this.postUntil) return null;
+    let ws: WebSocket;
+    try { ws = new WebSocket(`${this.daemonUrl().replace(/^http/, 'ws')}${PATH}`); } catch { this.postUntil = performance.now() + 30_000; return null; }
+    ws.binaryType = 'arraybuffer';
+    const gen = this.gen;
+    let opened = false;
+    ws.onopen = () => { opened = true; if (gen === this.gen) this.send(); };
+    // never opened: an older TAP, POSTs for a while; dropped after working: open again at the next chunk
+    ws.onclose = ws.onerror = () => {
+      if (this.ws !== ws) return;
+      this.ws = null;
+      if (!opened) this.postUntil = performance.now() + 30_000;
+    };
+    this.ws = ws;
+    return null;
   }
 
   private async start(stream: MediaStream): Promise<void> {
@@ -150,11 +182,19 @@ export class TabUplink {
   private send(): void {
     if (this.busy || !this.waitFrames || !this.stream) return;
     if (performance.now() < this.quietUntil) { this.wait = []; this.waitFrames = 0; return; }
+    const ws = this.socket();
+    // opening: the chunks wait (the oldest go past 200 ms)
+    if (!ws && this.ws) return;
     const body = new Float32Array(this.waitFrames * 2);
     let at = 0;
     for (const b of this.wait) { body.set(b, at); at += b.length; }
     this.wait = [];
     this.waitFrames = 0;
+    if (ws) {
+      // more than 200 ms not yet gone out: the network can't keep up, this one is dropped
+      if (ws.bufferedAmount < MAX_WAIT * 8) ws.send(body);
+      return;
+    }
     this.busy = true;
     fetch(`${this.daemonUrl()}${PATH}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body, cache: 'no-store' })
       .then((r) => { if (!r.ok) this.quietUntil = performance.now() + BACKOFF_MS; })
