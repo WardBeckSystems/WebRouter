@@ -114,7 +114,7 @@ export interface WebRouterOptions {
   onFlowHint?: (flowId: string) => void;
   /** Clicking an MXL transmitter column opens that flow (XTM: the Transmitters tab). */
   onOpenFlow?: (flowId: string) => void;
-  /** Open the receivers (CH 8 / CH 9's stream name was clicked). */
+  /** Open the receivers (CH 8's stream name was clicked). */
   onOpenReceivers?: () => void;
   /**
    * A crosspoint on a Meter Input column was made: router input `input` now feeds the
@@ -122,7 +122,7 @@ export interface WebRouterOptions {
    */
   onMeterInput?: (meter: number, input: number) => void;
   /**
-   * A receiver row (CH 8 Network / CH 9 MoIP) was engaged: play the TAP's MXL flow `flowId`
+   * A receiver row (CH 8 Network) was engaged: play the TAP's MXL flow `flowId`
    * (XTM: puts that flow on the meters).
    */
   onPlayFlow?: (flowId: string) => void;

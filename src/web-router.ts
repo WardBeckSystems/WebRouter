@@ -11,8 +11,8 @@
  * them), but not their control panels: a host can build those against
  * setPod33 / setPod33Config / setBitBuddy / setBitBuddyConfig / onChange.
  *
- * 9 inputs × 10 outputs. CH 8 / CH 9 are dedicated receivers: the TAP joins the
- * chosen network (AES67 / RAVENNA / SAP) or MoIP stream into its own MXL ring.
+ * 8 inputs × 16 outputs (MTR 1-4, RTR 1-12). CH 8 is the receiver: the TAP joins the chosen network stream
+ * (AES67 / RAVENNA / SAP, an RX line) into its own MXL ring.
  */
 
 import { onState } from '../../src/state/statebase';
@@ -44,7 +44,7 @@ import { TabUplink } from './tab-uplink';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
-import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml } from './receiver';
+import { type RxStream, shortAge, rxModule, wireReceivers, rxPickerHtml, showMoreStreams, mxlListed } from './receiver';
 import { M498_TOP, M498_FOOT, m498Cells, setWhat, fanScreens, meterFace } from './m498';
 import { outputTop, outputFoot, crosspointCells, outputCell, outTapes } from './output-module';
 import { chinClick } from '../../src/modules/masking-tape';
@@ -126,7 +126,7 @@ export class WebRouter {
   private onOpenReceivers?: () => void;
   private onMeterInput?: (meter: number, input: number) => void;
   private onPlayFlow?: (flowId: string) => void;
-  /** Streams the TAP has heard announced, offered on CH 8 / CH 9. */
+  /** Streams the TAP has heard announced, offered on CH 8 (the RX lines). */
   rxStreams: RxStream[] = [];
   /** Every MXL audio flow in every domain (nested ones too), offered as well. */
   rxMxl: RxStream[] = [];
@@ -311,7 +311,7 @@ export class WebRouter {
       tag === 'HW 1' ? this.outDb[OUT_SPEAKERS] ?? null : tag === 'HW 2' ? this.outDb[OUT_CUE] ?? null : null).mount();
   }
 
-  /** The receivers (CH 9 Network, CH 10 MoIP) in their own tab: which flow each one listens to,
+  /** The receivers (CH 8 Network, the RX lines) in their own tab: which flow each one listens to,
    *  an eye on its ring (drawEye from the host), and a stream entered by hand (address : port,
    *  or a pasted SDP). */
   mountReceivers(el: HTMLElement, drawEye?: (canvas: HTMLCanvasElement, flowId: string) => void,
@@ -345,7 +345,8 @@ export class WebRouter {
       channels: (ref) => Object.keys(RECEIVERS).filter((k) => ref && this.rxChoice[+k] === ref).map((k) => +k),
       assign: (idx, ref) => this.setReceiver(idx, ref),
     });
-    wireReceivers(el, { setReceiver: (idx, streamId) => this.setReceiver(idx, streamId), relist: () => { this.rxKey = ''; } });
+    wireReceivers(el, { setReceiver: (idx, streamId) => this.setReceiver(idx, streamId), relist: () => { this.rxKey = ''; this.renderRx(); },
+      current: (idx) => this.rxChoice[idx] ?? '' });
     wireAms81(el, {
       ams81: () => this.ams81,
       amsMem: () => this.amsMem,
@@ -480,6 +481,21 @@ export class WebRouter {
     const row = this.matrix.findIndex((r) => r[col]);
     const what = row >= 0 ? this.sourceName(row) : '';
     return `POD02 RTR ${n}${what ? ` · ${what}` : ''}`;
+  }
+
+  /** The receivers' lines for another view's RX key (DISCOVERY, product audit 2026-12-10: a found stream to a receiver
+   *  in two clicks): RX 1 … 16, each its name (alias, else what it receives) and whether it receives already. */
+  rxLineList(): { n: number; name: string; busy: boolean; ref: string }[] {
+    return this.rx8?.lines() ?? [];
+  }
+
+  /** Line `n` (0 … 15) receives a found stream: by its announced name when the pickers list it (an AES67 / SAP
+   *  session), else by its SDP (RAVENNA, NMOS). The ref taken, or null (no RX-8, nothing to receive by). */
+  receiveFound(n: number, name: string, sdp: string): string | null {
+    const ref = this.rxStreams.some((s) => s.id === name) ? name : sdp.trim().startsWith('v=') ? sdp.trim() : '';
+    if (!this.rx8 || !ref) return null;
+    this.rx8.assign(n, ref);
+    return ref;
   }
 
   /** Input `row`'s name: its alias, else the input's own name. */
@@ -730,12 +746,15 @@ export class WebRouter {
   /** What any input can receive (user, 2026-12-09: "i want to be able to rx anything"): the RX-8's lines, every stream. */
   private rxOptions(row: number): string {
     const esc = (v: string) => v.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
-    const lines = this.rxLines(), all = this.rxAll();
+    const lines = this.rxLines();
     // the row's own line kept listed while it receives, even before the TAP names it
     const own = ROW_RX[row];
     const ln = own !== undefined && !lines.some(([n]) => n === own) ? [[own, '', `RX ${own + 1}`] as [number, string, string], ...lines] : lines;
     return (ln.length ? `<optgroup label="RX-8">${ln.map(([n, , name]) => `<option value="rx8:${n}">RX ${n + 1} ${esc(name)}</option>`).join('')}</optgroup>` : '')
-      + (all.length ? `<optgroup label="RECEIVE">${all.map((x) => `<option value="rxs:${esc(x.id)}">${esc(this.rxName(x.id) ?? x.name ?? x.id)}</option>`).join('')}</optgroup>` : '');
+      // the announced AES67 / SAP streams under their heading; the MXL flows behind "More…" (product audit 2026-12-10)
+      + (this.rxStreams.length ? `<optgroup label="AES67 / SAP">${this.rxStreams.map((x) => `<option value="rxs:${esc(x.id)}">${esc(this.rxName(x.id) ?? x.name ?? x.id)}</option>`).join('')}</optgroup>` : '')
+      + (mxlListed() ? (this.rxMxl.length ? `<optgroup label="MXL">${this.rxMxl.map((x) => `<option value="rxs:${esc(x.id)}">${esc(this.rxName(x.id) ?? x.name ?? x.id)}</option>`).join('')}</optgroup>` : '')
+        : this.rxMxl.length ? `<option value="__more">More: ${this.rxMxl.length} MXL flows…</option>` : '');
   }
 
   /** Input `row` receives: an RX-8 line (rx8:n), or a stream (rxs:ref) taken by the RX-8 line under the row (line row + 1). */
@@ -937,6 +956,13 @@ export class WebRouter {
     });
     // a piece of masking tape on an output meter's black (output-module.ts outTapes)
     root.addEventListener('click', (e) => { chinClick(e, outTapes); }, true);
+    // Ctrl+Z (⌘Z): the last route a hand changed, back (not while typing in a field)
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() !== 'z' || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+      if (!root.getClientRects().length && !document.querySelector('#monitorStage .wr-hp-mod')?.getClientRects().length) return;
+      if (this.undoRoute()) e.preventDefault();
+    });
     root.addEventListener('keydown', (e) => {
       const al = (e.target as HTMLElement).closest<HTMLElement>('[data-in-alias]');
       if (!al || (e.key !== 'Enter' && e.key !== ' ')) return;
@@ -945,6 +971,15 @@ export class WebRouter {
     });
     root.addEventListener('change', (e) => {
       const t = e.target as HTMLSelectElement;
+      // "More: n MXL flows…": every picker lists them from now on (the AES67 / SAP streams first)
+      if (t.value === '__more') {
+        if (t.dataset?.rxPick !== undefined) showMoreStreams(t, this.rxChoice[+t.dataset.rxPick] ?? '', () => { this.rxKey = ''; this.renderRx(); });
+        else if (t.dataset?.inPick !== undefined) {
+          const r = +t.dataset.inPick;
+          showMoreStreams(t, ROW_RX[r] !== undefined ? `rx8:${ROW_RX[r]}` : '', () => { this.inPickKey = ''; this.renderInPicks(); });
+        }
+        return;
+      }
       if (t.dataset?.rxPick !== undefined) this.setReceiver(+t.dataset.rxPick, t.value);
       // any input receives (user, 2026-12-09: "i want to be able to rx anything"): an RX-8 line or a stream
       if (t.dataset?.inPick !== undefined && t.dataset.rxPick === undefined && /^rx[8s]:/.test(t.value)) { this.receiveOn(+t.dataset.inPick, t.value); return; }
@@ -969,7 +1004,7 @@ export class WebRouter {
       if (!t || !root.contains(t)) return;
       const d = t.dataset;
       if (d.fbRow !== undefined) return this.toggleFallback(+d.fbRow, +d.fbCol!);
-      if (d.row !== undefined) { this.onFb.delete(+(d.col ?? 0)); return this.toggleCrosspoint(+d.row, +(d.col ?? 0)); }
+      if (d.row !== undefined) { this.onFb.delete(+(d.col ?? 0)); this.remember(+(d.col ?? 0)); return this.toggleCrosspoint(+d.row, +(d.col ?? 0)); }
       if (d.inIdx !== undefined) return this.selectInput(+d.inIdx);
       if (d.outDim !== undefined) return this.toggleOut('dim', +d.outDim);
       if (d.lowHz !== undefined) {
@@ -1257,6 +1292,24 @@ export class WebRouter {
     }
   }
 
+  /** One step back (product audit 2026-12-10: a lit crosspoint pressed by mistake emptied a route, no way back): the
+   *  output last changed by a hand and what fed it before. Ctrl+Z (⌘Z) while the router or the monitors show. */
+  private undoStep: { col: number; row: number } | null = null;
+  private remember(col: number): void {
+    this.undoStep = { col, row: this.matrix.findIndex((r) => r[col]) };
+  }
+
+  /** Undo the last crosspoint or output source a hand changed (one step); false when there is none. */
+  undoRoute(): boolean {
+    const u = this.undoStep;
+    if (!u) return false;
+    this.undoStep = null;
+    const cur = this.matrix.findIndex((r) => r[u.col]);
+    if (cur === u.row) return false;
+    this.toggleCrosspoint(u.row >= 0 ? u.row : cur, u.col);
+    return true;
+  }
+
   toggleCrosspoint(row: number, col: number): void {
     if (!this.canRoute(row, col)) return;
     if (col < METERS) {
@@ -1518,6 +1571,7 @@ export class WebRouter {
       selected: cur,
       select: (row) => {
         const was = cur();
+        if (was !== row) this.remember(col);
         if (row < 0) { if (was >= 0) this.toggleCrosspoint(was, col); return; }
         if (was !== row) this.toggleCrosspoint(row, col);
         if (this.matrix[row][col] && this.outMutes[col]) {

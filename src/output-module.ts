@@ -30,7 +30,7 @@ export function outputTagRow(c: RouterChannel, idx: number, pod33LowHz: 400 | 10
 export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = GRID_COLS): string {
   return cols.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
       <td class="wr-td-crosspoint wr-p1${col >= OUT_CUE ? ' wr-tap-only' : ''}">
-        <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} → ${o.name}" aria-label="${c.name} to ${o.name}">
+        <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} → ${o.name} (Ctrl+Z: the last route back)" aria-label="${c.name} to ${o.name}">
           <span class="wr-matrix-led"></span>
         </button>
         <!-- FALL BACK WHEN SILENT, light grey to the right of the crosspoint (user, 2026-12-09: "a second row called
@@ -59,7 +59,9 @@ export function outputCell(c: RouterChannel, idx: number, cell: 'th' | 'td', _po
       <div class="wr-strip wr-out-strip" id="wrOutStrip${idx}" title="${c.name} — ${c.sub}">
         <!-- its tag and name are at the module's foot (outputTagRow) -->
         <!-- its masking tape on the VU's black (user, 2026-12-09: "then masking tape on the VU") -->
-        ${meter(chinHtml(outTapes, `out${idx}`, '', '', true))}
+        <!-- the tape starts with its tag written on (MTR 1 = the meter's INPUT 1, RTR 5 = router out 5; product audit
+             2026-12-10: unnamed outputs had to be hovered); what a hand writes replaces it, written empty it comes back -->
+        ${meter(chinHtml(outTapes, `out${idx}`, c.tag, '', true))}
         ${c.pill === 'mxl' ? `<div class="wr-chbars" data-outch="${idx}" hidden title="Every channel it sends, shown when it has more than two"></div>` : ''}
       </div>
     </${cell}>`;

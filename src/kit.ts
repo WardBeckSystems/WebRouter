@@ -53,7 +53,7 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter, 5.1 (all six) → /dev/shm/mxl', pill: 'mxl' },
   // Loop outs: the receivers' stereo fold-downs sent on again
   { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 Network, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
-  { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (CH 9 MoIP, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
+  { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (the MoIP receiver, off the router since CH 8 took the receivers; its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
   // The router's own outputs (user, 2026-12-06: "more outputs"): the TAP's apps/router, each its MXL flow and AES67
   // transmitter, the input patched in at its own sample index (0 samples late: "as close to 0 latency … the in to the out")
   ...Array.from({ length: 12 }, (_, i): RouterChannel => ({

@@ -18,7 +18,7 @@
  * puts the line on CH 8, the AMS-81 and its faders in the first rack (lit while it is there, one line at a time).
  * The TAP receives sixteen (rx1 … rx16), each folded and sent (.23 … .30, .45 … .52).
  */
-import { rxPickerHtml, type RxStream } from './receiver';
+import { rxPickerHtml, showMoreStreams, type RxStream } from './receiver';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 
@@ -84,7 +84,7 @@ export interface Rx8Host {
   body(slot: string, ref: string, label: string): Record<string, unknown>;
   /** the lines changed (names, streams): the router redraws what shows them */
   changed(): void;
-  /** the router's receiver rows (7 = CH 8, 8 = CH 9) listening to stream `ref` */
+  /** the router's receiver rows (7 = CH 8) listening to stream `ref` */
   channels(ref: string): number[];
   /** set receiver row `idx` to stream `ref` ('' = off) */
   assign(idx: number, ref: string): void;
@@ -110,6 +110,7 @@ export class Rx8 {
       const t = e.target as HTMLSelectElement;
       if (t.dataset?.rx8Pick === undefined) return;
       const n = +t.dataset.rx8Pick;
+      if (t.value === '__more') { showMoreStreams(t, this.choice[n], () => { this.key = ''; this.render(); }); return; }
       if (t.value === '__ip' || t.value === '__sdp') {
         // by hand: one line of text (address : port, or an SDP), as the big receivers took it
         const v = prompt(t.value === '__ip' ? 'Address : port (e.g. 239.1.2.3:5004/8ch/L24)' : 'Paste the SDP', '')?.trim();
@@ -198,6 +199,11 @@ export class Rx8 {
     if (ref) this.start(n); else this.stop(n);
     this.render();
     this.host.changed();
+  }
+
+  /** Every line: its name and whether it receives (DISCOVERY's RX key). */
+  lines(): { n: number; name: string; busy: boolean; ref: string }[] {
+    return lines.map((n) => ({ n, name: this.name(n), busy: !!this.choice[n], ref: this.choice[n] }));
   }
 
   /** The lines with a stream, for the AMS-81s' pickers: [stream ref, name]. */

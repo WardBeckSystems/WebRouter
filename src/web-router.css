@@ -731,7 +731,7 @@ html .wr-rack button.wr-strip-name.wr-btn-open-flow { background: none; padding:
 .wr-hw-led.on { background: #22c55e; opacity: 1; box-shadow: 0 0 6px #22c55e; }
 .wr-hw-off { padding: 10px 12px; font: 600 0.72rem ui-monospace, monospace; opacity: 0.7; }
 
-/* CH 9 / CH 10: dedicated network and MoIP receivers (the TAP joins the stream into an MXL ring) */
+/* the receivers' pills: CH 8 Network (the RX lines) and MoIP (the TAP joins the stream into an MXL ring) */
 .wr-rack .wr-pill-net { background: #0e7490; color: #fff; }
 .wr-rack .wr-pill-moip { background: #a16207; color: #fff; }
 .wr-rx-pick {

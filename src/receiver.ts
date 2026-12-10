@@ -1,6 +1,6 @@
 /*! Copyright (c) 2026 Ward-Beck Systems (Ward-Beck.ca). All rights reserved. */
 /**
- * A receiver (CH 8 Network, CH 9 MoIP) in the receivers tab: its module, the AMS-81 presets on top, its
+ * A receiver (CH 8 Network) in the receivers tab: its module, the AMS-81 presets on top, its
  * eye, then (stuck to the foot) its name, the picker of the RX-8's lines (by their aliases; the RX-8, rx8.ts, picks
  * the streams) and what the TAP says, then the AMS-81 pair keys. The router keeps what each one listens to and calls these.
  */
@@ -38,11 +38,12 @@ export function rxModule(idx: number, eye: boolean): string {
 }
 
 /** The receivers' stream pickers and hand-entered streams in the receivers tab `el`. */
-export function wireReceivers(el: HTMLElement, host: { setReceiver(idx: number, streamId: string): void; relist(): void }): void {
+export function wireReceivers(el: HTMLElement, host: { setReceiver(idx: number, streamId: string): void; relist(): void; current(idx: number): string }): void {
   el.addEventListener('change', (e) => {
     const t = e.target as HTMLSelectElement;
     if (t.dataset?.rxPick === undefined) return;
     const idx = +t.dataset.rxPick;
+    if (t.value === '__more') { showMoreStreams(t, host.current(idx), () => host.relist()); return; }
     const box = el.querySelector<HTMLElement>(`[data-rx-custom="${idx}"]`);
     // "Address : port…" / "Paste an SDP…" open the entry under the picker
     if (t.value === '__ip' || t.value === '__sdp') {
@@ -80,9 +81,27 @@ export function wireReceivers(el: HTMLElement, host: { setReceiver(idx: number, 
   el.addEventListener('input', (e) => (e.target as HTMLInputElement).setCustomValidity?.(''));
 }
 
-/** A receiver's picker: the streams heard, the MXL flows by domain, the current one if not heard, by hand. */
+/** The MXL flows behind "More…" (product audit 2026-12-10: about 170 flows, some days old, buried the four AES67
+ *  sessions): listed in every picker once asked for, until the page reloads. */
+let mxlShown = false;
+export const mxlListed = (): boolean => mxlShown;
+
+/** "More…" picked on `sel`: every picker lists the MXL flows from now on (`redraw` fills them), `sel` back on `back`
+ *  and opened again where the browser allows it. */
+export function showMoreStreams(sel: HTMLSelectElement, back: string, redraw: () => void): void {
+  mxlShown = true;
+  sel.blur();
+  redraw();
+  sel.value = back;
+  sel.focus();
+  try { (sel as HTMLSelectElement & { showPicker?: () => void }).showPicker?.(); } catch { /* no gesture left: the next click opens it */ }
+}
+
+/** A receiver's picker: the announced AES67 / SAP streams first, under their heading; the MXL flows by domain behind
+ *  "More…"; the current one if not heard; by hand. */
 export function rxPickerHtml(all: RxStream[], streams: RxStream[], mxl: RxStream[], cur: string, marks: (id: string) => string): string {
-  const known = all.some((s) => s.id === cur);
+  const curS = all.find((s) => s.id === cur);
+  const known = !!curS;
   const esc = (v: string) => v.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
   const opt = (s: RxStream) => {
     const m = marks(s.id);
@@ -94,7 +113,9 @@ export function rxPickerHtml(all: RxStream[], streams: RxStream[], mxl: RxStream
   const custom = (r: string) => (r.startsWith('mxl:') ? `${r.slice(4)} (no MXL writer)` : r.startsWith('v=') ? `Custom SDP (${/^s=(.*)$/m.exec(r)?.[1]?.trim() || 'pasted'})` : /^\d+\.\d+\.\d+\.\d+:\d+/.test(r) ? r.replace(/\//g, ' · ') : `${r} (not heard)`);
   return `<option value="">${all.length ? 'Choose a stream…' : 'No streams announced'}</option>`
     + (cur && !known ? `<option value="${esc(cur)}">${esc(custom(cur))}</option>` : '')
-    + streams.map((s) => opt(s)).join('')
-    + mxlDomains.map((dm) => `<optgroup label="MXL · ${esc(dm)}">${mxl.filter((s) => s.addr === dm).map((s) => opt(s)).join('')}</optgroup>`).join('')
+    + (curS?.mxl && !mxlShown ? opt(curS) : '')
+    + (streams.length ? `<optgroup label="AES67 / SAP">${streams.map((s) => opt(s)).join('')}</optgroup>` : '')
+    + (mxlShown ? mxlDomains.map((dm) => `<optgroup label="MXL · ${esc(dm)}">${mxl.filter((s) => s.addr === dm).map((s) => opt(s)).join('')}</optgroup>`).join('')
+      : mxl.length ? `<option value="__more">More: ${mxl.length} MXL flows…</option>` : '')
     + `<option value="__ip">Address : port…</option><option value="__sdp">Paste an SDP…</option>`;
 }
