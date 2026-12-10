@@ -455,6 +455,16 @@ export class WebRouter {
   /** Each input's alias (the M498's yellow screens, 8 characters; '' = not named): its name everywhere. */
   inAlias: string[] = INPUTS.map(() => '');
 
+  /** Router output `n` (1 … 12) by what it makes (user, 2026-12-09: "the outputs of these POD 22 should show up in the
+   *  list", "since they are a decision they generate something"): its POD02 module and what is routed into it, e.g.
+   *  "POD02 RTR 5 · REF 1 1kHz -18"; nothing routed: "POD02 RTR 5". */
+  routerOutLabel(n: number): string {
+    const col = OUT_ROUTER + n - 1;
+    const row = this.matrix.findIndex((r) => r[col]);
+    const what = row >= 0 ? this.sourceName(row) : '';
+    return `POD02 RTR ${n}${what ? ` · ${what}` : ''}`;
+  }
+
   /** Input `row`'s name: its alias, else the input's own name. */
   inputName(row: number): string {
     return this.inAlias[row] || INPUTS[row]?.name || '';
