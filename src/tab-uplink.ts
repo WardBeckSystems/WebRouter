@@ -1,8 +1,8 @@
 /*! Copyright (c) 2016 Tony Kuzub. All rights reserved. Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). Distribution and reuse, in part or in any form, is strictly frowned upon; usage and permissions: 1@like.audio */
 /**
  * The shared tab, sent to the TAP (user, 2026-12-09: "i cant seem to route the browser to the other modules"): the tab's
- * audio is only in this page, so while CH 2 Browser Tab is routed to a router output (RTR 1 … 12) the page sends it to
- * the TAP, where it is the MXL flow wbs-flow-browser-tab like any other input (the TAP's apps/router ingest.rs).
+ * audio is only in this page, so while a tab is shared the page sends it to the TAP, where it is the MXL flow
+ * wbs-flow-browser-tab like any other input (the TAP's apps/router ingest.rs): router outputs, faders, PLACEMENT, meters.
  *
  * The tab's stream → its own AudioContext at 48 kHz (another rate is resampled here) → an AudioWorklet (ScriptProcessor
  * where there is none) that hands over 40 ms at a time → POST /api/ingest/browser-tab, raw little-endian Float32,

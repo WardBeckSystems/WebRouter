@@ -432,13 +432,14 @@ export class WebRouter {
     this.syncTabUplink();
   }
 
-  /** The shared tab, sent to the TAP while it is routed to a router output (user, 2026-12-09: "i cant seem to route the
-   *  browser to the other modules"): there it is the flow wbs-flow-browser-tab the outputs take. Unrouted, unshared or
-   *  no TAP: nothing sent. Checked on each route and every tick of the daemon timer, on screen or not. */
+  /** The shared tab, sent to the TAP whenever it is shared (user, 2026-12-09: "i cant seem to route the browser to the
+   *  other modules"; then "i see the signal … in the router.... but I cant put it on the console and the metering"):
+   *  there it is the flow wbs-flow-browser-tab that router outputs, fader channels, PLACEMENT positions and meters
+   *  all take, so it goes whatever picks it (sharing is the user's own act). Unshared or no TAP: nothing sent.
+   *  Checked on each route and every tick of the daemon timer, on screen or not. */
   private tabUplink = new TabUplink(() => this.daemonUrl);
   private syncTabUplink(): void {
-    const routed = this.daemonOnline && this.routerOnline && (this.matrix[IN_TAB] ?? []).some((on, c) => on && isRouterCol(c));
-    this.tabUplink.sync(routed ? this.audio?.tabStream?.() ?? null : null);
+    this.tabUplink.sync(this.daemonOnline ? this.audio?.tabStream?.() ?? null : null);
   }
 
   /** The TAP's word on the router outputs: a crosspoint another page made shows here (an input sharing a flow with
@@ -1069,7 +1070,7 @@ export class WebRouter {
     }
     if (isRxRow(idx)) return this.rxApi(idx, this.rxChoice[idx] ?? '');
     return local(`${c.tag} ${c.name}`, live, idx === IN_TAB
-      ? "plays the shared tab in this page's Web Audio (getDisplayMedia); routed to a router output, the page sends it to the TAP (POST /api/ingest/browser-tab, flow wbs-flow-browser-tab)"
+      ? "plays the shared tab in this page's Web Audio (getDisplayMedia); shared, the page sends it to the TAP (POST /api/ingest/browser-tab, flow wbs-flow-browser-tab)"
       : "plays the sound card input in this page's Web Audio (getUserMedia); not on the TAP");
   }
 

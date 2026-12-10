@@ -66,7 +66,7 @@ export const OUT_ROUTER = 12;
 export const ROUTER_OUTS = 12;
 export const isRouterCol = (c: number) => c >= OUT_ROUTER && c < OUT_ROUTER + ROUTER_OUTS;
 /** The tab's flow in the TAP (user, 2026-12-09: "i cant seem to route the browser to the other modules"): the page sends
- *  the shared tab's audio while it is routed to a router output (tab-uplink.ts → POST /api/ingest/browser-tab). */
+ *  the shared tab's audio while it is shared (tab-uplink.ts → POST /api/ingest/browser-tab). */
 export const TAB_FLOW = 'wbs-flow-browser-tab';
 /** The MXL flow an input row is in the TAP (what a router output takes); null: none (the sound card, the browser's own) */
 /** An input that receives (user, 2026-12-09: "i want to be able to rx anything"): row → the RX-8 line it plays (its
