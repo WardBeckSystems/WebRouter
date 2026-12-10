@@ -38,8 +38,9 @@ import { onTapLink } from '../../src/core/local-network';
 import {
   INPUTS, OUTPUTS, RECEIVERS, MXL_FLOW, METERS, NAME_COLS, FAN_COLS, OUT_SPEAKERS, OUT_CUE, GRID_COLS, RACK_COLS, PAIR_SIDE,
   OUT_REPEATER, OUT_POD33, OUT_POD33_LOW, OUT_BITS, OUT_NET_LOOP, OUT_MOIP_LOOP, IN_POD33, POD33_OUTS, IN_BITBUDDY, IN_TAB,
-  IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow, OUT_ROUTER, ROUTER_OUTS, isRouterCol, ROW_FLOW, ROW_RX, saveRowRx,
+  IN_SOUNDCARD, SPEAKERS, isPod33Row, isRxRow, OUT_ROUTER, ROUTER_OUTS, isRouterCol, ROW_FLOW, ROW_RX, saveRowRx, TAB_FLOW,
 } from './kit';
+import { TabUplink } from './tab-uplink';
 /** The receivers tab's one AMS-81: CH 8 (Network) */
 const RX_AMS = 7;
 import { type Ams81, ams81Modules, wireAms81, renderAms81, amsApiOf } from './ams81';
@@ -372,6 +373,7 @@ export class WebRouter {
 
   destroy(): void {
     this.closeProbe();
+    this.tabUplink.stop();
     this.wireObserver?.disconnect();
     this.wireObserver = null;
     if (this.daemonTimer !== null) window.clearInterval(this.daemonTimer);
@@ -391,7 +393,7 @@ export class WebRouter {
     if (col === OUT_POD33 || col === OUT_POD33_LOW) return isPod33Row(row);
     if (col === OUT_BITS) return row === IN_BITBUDDY;
     if (col === OUT_NET_LOOP || col === OUT_MOIP_LOOP) return row === (col === OUT_NET_LOOP ? 7 : 8); // each loop out takes its own receiver
-    // the router's own outputs take what the TAP has as a flow (not the tab), from a TAP that has them
+    // the router's own outputs take what the TAP has as a flow (the tab too: the page sends it, tab-uplink.ts), from a TAP that has them
     if (isRouterCol(col)) return this.routerOnline && ROW_FLOW(row) !== null;
     return true;
   }
@@ -427,6 +429,16 @@ export class WebRouter {
     const flow = row >= 0 ? ROW_FLOW(row) : null;
     this.routerTap[col - OUT_ROUTER] = flow;
     this.post('/api/router', { out: col - OUT_ROUTER + 1, inputs: flow ? [flow] : [] });
+    this.syncTabUplink();
+  }
+
+  /** The shared tab, sent to the TAP while it is routed to a router output (user, 2026-12-09: "i cant seem to route the
+   *  browser to the other modules"): there it is the flow wbs-flow-browser-tab the outputs take. Unrouted, unshared or
+   *  no TAP: nothing sent. Checked on each route and every tick of the daemon timer, on screen or not. */
+  private tabUplink = new TabUplink(() => this.daemonUrl);
+  private syncTabUplink(): void {
+    const routed = this.daemonOnline && this.routerOnline && (this.matrix[IN_TAB] ?? []).some((on, c) => on && isRouterCol(c));
+    this.tabUplink.sync(routed ? this.audio?.tabStream?.() ?? null : null);
   }
 
   /** The TAP's word on the router outputs: a crosspoint another page made shows here (an input sharing a flow with
@@ -446,6 +458,7 @@ export class WebRouter {
       moved = true;
     });
     if (moved) this.refresh();
+    this.syncTabUplink();
   }
 
   /** The TAP's AES67 transmitters by flow: the name it announces (null: an older TAP that takes no
@@ -610,7 +623,7 @@ export class WebRouter {
       fetch(`${this.daemonUrl}/api/status`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => {
-          const own = new Set(Object.values(RECEIVERS).flatMap((r) => [r.flow, r.rx]));
+          const own = new Set([...Object.values(RECEIVERS).flatMap((r) => [r.flow, r.rx]), TAB_FLOW]); // the tab's own flow is CH 2 already
           const seen = new Set<string>();
           const out: RxStream[] = [];
           for (const [label, dom] of Object.entries<any>(d?.all_domains ?? {})) {
@@ -677,6 +690,7 @@ export class WebRouter {
       ++this.bbIdle;
       if ((shown && this.bbIdle % 2 === 0) || (!this.daemonOnline && this.bbIdle % 7 === 0)) poll(); if (this.container.offsetParent !== null) this.renderWhat(); // the receivers' and transmitters' lists only while a router, its receivers or the transmitters show
       if (isShown(this.container) || (!!this.rxEl && isShown(this.rxEl)) || [...document.querySelectorAll('#mxlStage')].some((e) => isShown(e))) pollRx();
+      this.syncTabUplink(); // the tab shared or unshared, the TAP gone: no network, only a look
     }, 1500);
   }
 
@@ -1055,7 +1069,7 @@ export class WebRouter {
     }
     if (isRxRow(idx)) return this.rxApi(idx, this.rxChoice[idx] ?? '');
     return local(`${c.tag} ${c.name}`, live, idx === IN_TAB
-      ? "plays the shared tab in this page's Web Audio (getDisplayMedia); not on the TAP"
+      ? "plays the shared tab in this page's Web Audio (getDisplayMedia); routed to a router output, the page sends it to the TAP (POST /api/ingest/browser-tab, flow wbs-flow-browser-tab)"
       : "plays the sound card input in this page's Web Audio (getUserMedia); not on the TAP");
   }
 
