@@ -906,8 +906,18 @@ export class WebRouter {
   }
 
   /** A receiver row's bar per channel (5.1 / 7.1 named by speaker), shown only when its stream has more than two. */
+  /** the channel-bar boxes, found again only when the router's markup changed (not every frame: 2026-12-10, a page
+   *  too busy to read the TAP's flow) */
+  private chBoxes: HTMLElement[] = [];
+  /** the crosspoint keys, likewise */
+  private xpKeys: HTMLElement[] = [];
+  private chBars(): HTMLElement[] {
+    if (!this.chBoxes.length || !this.chBoxes[0].isConnected || !this.chBoxes[this.chBoxes.length - 1].isConnected)
+      this.chBoxes = [...this.container.querySelectorAll<HTMLElement>('[data-chbars],[data-outch]')];
+    return this.chBoxes;
+  }
   private drawChannelBars(): void {
-    this.container.querySelectorAll<HTMLElement>('[data-chbars],[data-outch]').forEach((box) => {
+    this.chBars().forEach((box) => {
       const dbs = box.dataset.outch !== undefined ? this.outCh[+box.dataset.outch] : this.srcCh[+box.dataset.chbars!];
       box.hidden = !dbs;
       if (!dbs) return;
@@ -916,7 +926,11 @@ export class WebRouter {
         box.innerHTML = dbs.map((_, c) => `<i title="${names?.[c] ?? `CH ${c + 1}`}"></i>`).join('');
       }
       // VU (0 = -18 dBFS) over -40 … +3
-      dbs.forEach((v, c) => (box.children[c] as HTMLElement).style.setProperty('--h', `${Math.max(0, Math.min(100, ((v + 40) / 43) * 100)).toFixed(0)}%`));
+      // only a changed height is written: an unchanged one still costs a style recalculation
+      dbs.forEach((v, c) => {
+        const el = box.children[c] as HTMLElement, h = `${Math.max(0, Math.min(100, ((v + 40) / 43) * 100)).toFixed(0)}%`;
+        if (el.dataset.h !== h) { el.dataset.h = h; el.style.setProperty('--h', h); }
+      });
     });
   }
 
@@ -2222,6 +2236,8 @@ export class WebRouter {
     const vuR = levels?.vuDb ? levels.vuDb[1] : -60;
     const n = this.needles;
     if (this.externalSource !== this.wasExternal) { this.wasExternal = this.externalSource; this.refresh(); }
+    // read before this frame's writes: read after them it forces a layout every frame (2026-12-10)
+    const mirrorShown = !!this.container.querySelector<HTMLElement>('.wr-part-2')?.offsetWidth;
     this.renderTabStrip(levels);
 
     // Each input's own level: generators from their settings, the playing source from the engine.
@@ -2240,11 +2256,12 @@ export class WebRouter {
     const rowP = rowDb.map((db, i) => this.rowPhase(i, db, i === this.activeInput ? corr : null));
     rowDb.forEach((db, i) => this.setMeter(n.inL[i], n.inR[i], db[0], db[1], n.inP[i], rowP[i]));
     // the mirror's needles only while the second rack shows (lazy)
-    if (this.container.querySelector<HTMLElement>('.wr-part-2')?.offsetWidth) rowDb.forEach((db, i) => this.setMeter(n.mL[i], n.mR[i], db[0], db[1], n.mP[i], rowP[i]));
+    if (mirrorShown) rowDb.forEach((db, i) => this.setMeter(n.mL[i], n.mR[i], db[0], db[1], n.mP[i], rowP[i]));
     this.drawChannelBars();
     this.fallbackTick(rowDb);
     // A connected crosspoint's red LED glows while signal goes through it (if it glows it goes; user, 2026-12-03)
-    this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => {
+    if (!this.xpKeys.length || !this.xpKeys[0].isConnected || !this.xpKeys[this.xpKeys.length - 1].isConnected) this.xpKeys = [...this.container.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]')];
+    this.xpKeys.forEach((b) => {
       const r = +b.dataset.row!, o = +b.dataset.col!;
       const db = rowDb[r];
       b.classList.toggle('wr-signal', this.matrix[r][o] && this.isInputLive(r) && !this.outMutes[o] && Math.max(db[0], db[1]) > -50);
