@@ -1899,14 +1899,18 @@ export class WebRouter {
     if (!svg) return;
     const box = wrap.getBoundingClientRect();
     if (!box.width) return; // hidden: drawn again when shown
-    svg.setAttribute('width', String(wrap.scrollWidth));
-    svg.setAttribute('height', String(wrap.scrollHeight));
+    // both layers sized at once, before anything is measured against them (a write between reads is a forced layout)
+    const W = wrap.scrollWidth, H = wrap.scrollHeight;
+    const fans = wrap.querySelector<SVGSVGElement>(':scope > .wr-fans');
+    for (const l of fans ? [svg, fans] : [svg]) {
+      if (l.getAttribute('width') !== String(W)) l.setAttribute('width', String(W));
+      if (l.getAttribute('height') !== String(H)) l.setAttribute('height', String(H));
+    }
     // The Rack zooms its modules (CSS zoom): the screen boxes are zoomed, the SVG's own units are not
     const z = (wrap as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1;
     // from where the wires' layer sits (inside a border: APK.audio's band over part 2)
     const o = svg.getBoundingClientRect();
     const rel = (r: DOMRect) => ({ l: (r.left - o.left) / z, r: (r.right - o.left) / z, t: (r.top - o.top) / z, b: (r.bottom - o.top) / z });
-    const H = wrap.scrollHeight;
     const btns = new Map<string, ReturnType<typeof rel>>();
     wrap.querySelectorAll<HTMLElement>('.wr-matrix-btn[data-row]').forEach((b) => btns.set(`${b.dataset.row},${b.dataset.col}`, rel(b.getBoundingClientRect())));
     const here = INPUTS.map((_, r) => !!wrap.querySelector(`#wrInStrip${r}`));
@@ -1923,12 +1927,7 @@ export class WebRouter {
       if (b > at) d += horiz ? `M${at},${fixed}H${b}` : `M${fixed},${at}V${b}`;
       return d;
     };
-    const fans = wrap.querySelector<SVGSVGElement>(':scope > .wr-fans');
-    if (fans) {
-      fans.setAttribute('width', String(wrap.scrollWidth));
-      fans.setAttribute('height', String(H));
-      fans.innerHTML = fanScreens(wrap, rel, (r) => this.isInputLive(r)).join('');
-    }
+    if (fans) fans.innerHTML = fanScreens(wrap, rel, (r) => this.isInputLive(r)).join('');
     // an output's meter: in this part (its box), else past this part's top (a top meter) or foot (a bottom one)
     const head = (c: number) => {
       const h = wrap.querySelector(`#wrOutStrip${c}`);
@@ -2239,8 +2238,9 @@ export class WebRouter {
     const vuR = levels?.vuDb ? levels.vuDb[1] : -60;
     const n = this.needles;
     if (this.externalSource !== this.wasExternal) { this.wasExternal = this.externalSource; this.refresh(); }
-    // read before this frame's writes: read after them it forces a layout every frame (2026-12-10)
-    const mirrorShown = !!this.container.querySelector<HTMLElement>('.wr-part-2')?.offsetWidth;
+    // on screen as the IntersectionObserver says (no layout read: the frame's other meters write before this runs, so
+    // an offsetWidth here forced a layout every frame; XTM#70, a trace 2026-12-11: 2 071 of them, 4.5 s)
+    const mirrorShown = isShown(this.container.querySelector<HTMLElement>('.wr-part-2'));
     this.renderTabStrip(levels);
 
     // Each input's own level: generators from their settings, the playing source from the engine.

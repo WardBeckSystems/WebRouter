@@ -86,29 +86,37 @@ export function fanScreens(container: HTMLElement, rel: (r: DOMRect) => { l: num
   const step = n > 1 ? (b - a - h) / (n - 1) : 0;
   const swing = 0;
   if (container.style.getPropertyValue('--wr-fan-h') !== `${h.toFixed(0)}px`) container.style.setProperty('--wr-fan-h', `${h.toFixed(0)}px`);
-  const lines: string[] = [];
-  rows.forEach((r, i) => {
+  // three passes, not a forced layout per row and per write (XTM#67, a trace 2026-12-11: ~0.7 s a router redraw):
+  // 1. read: each row's header cell and its meter's cell (neither moves: only what is inside them is translated)
+  const at = rows.map((r) => {
     const strip = container.querySelector<HTMLElement>(`#wrInStrip${r}`)!;
-    const cell = rel(strip.closest('th')!.getBoundingClientRect());
-    // room to spare (a few inputs, the VU at its biggest): each beside its own row of crosspoints, not spread to the
-    // head and the foot (user, 2026-12-09: "when it's just the two of them the top meter does not need to be spaced up there")
-    const spare = (b - a) / n - 2 > h;
-    const want = spare ? Math.max(a + h / 2, Math.min(b - h / 2, (cell.t + cell.b) / 2)) : a + h / 2 + i * step;
-    strip.style.transform = `translateY(${(want - (cell.t + cell.b) / 2).toFixed(1)}px)`;
     const meter = container.querySelector<HTMLElement>(`#wrInMeter${r}`);
     const mc = meter?.closest('td');
-    if (meter && mc) {
-      const c = rel(mc.getBoundingClientRect());
-      meter.style.transform = `translate(${(i % 2 ? swing : -swing).toFixed(1)}px, ${(want - (c.t + c.b) / 2).toFixed(1)}px)`;
+    return { r, strip, meter, cell: rel(strip.closest('th')!.getBoundingClientRect()), mcell: meter && mc ? rel(mc.getBoundingClientRect()) : null, want: 0 };
+  });
+  // 2. write: each screen and its VU to its place
+  // room to spare (a few inputs, the VU at its biggest): each beside its own row of crosspoints, not spread to the
+  // head and the foot (user, 2026-12-09: "when it's just the two of them the top meter does not need to be spaced up there")
+  const spare = (b - a) / n - 2 > h;
+  at.forEach((x, i) => {
+    const { cell, mcell } = x;
+    x.want = spare ? Math.max(a + h / 2, Math.min(b - h / 2, (cell.t + cell.b) / 2)) : a + h / 2 + i * step;
+    x.strip.style.transform = `translateY(${(x.want - (cell.t + cell.b) / 2).toFixed(1)}px)`;
+    if (x.meter && mcell) {
+      x.meter.style.transform = `translate(${(i % 2 ? swing : -swing).toFixed(1)}px, ${(x.want - (mcell.t + mcell.b) / 2).toFixed(1)}px)`;
       // the upper over the lower: its bezel (the yellow alias) on top
-      meter.style.zIndex = String(3 + n - i);
+      x.meter.style.zIndex = String(3 + n - i);
     }
+  });
+  // 3. read: where each screen and VU face now stand, and the line between them
+  const lines: string[] = [];
+  for (const { r, strip, want } of at) {
     const m = meterFace(container, r, rel);
-    if (!m) return;
+    if (!m) continue;
     const s = rel(strip.getBoundingClientRect());
     const x0 = s.r, y0 = want, x1 = m.l - 2, y1 = (m.t + m.b) / 2, mx = (x0 + x1) / 2;
     lines.push(`<path class="wr-fan${isLive(r) ? ' live' : ''}" style="stroke:${IN_COLOURS[r] ?? '#888'}" d="M${x0.toFixed(1)},${y0.toFixed(1)}C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}"/>`);
-  });
+  }
   return lines;
 }
 
