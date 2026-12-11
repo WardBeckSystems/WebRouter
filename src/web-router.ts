@@ -1282,8 +1282,11 @@ export class WebRouter {
   private paintFallback(): void {
     this.container.querySelectorAll<HTMLElement>('.wr-fb-btn[data-fb-row]').forEach((b) => {
       const r = +b.dataset.fbRow!, c = +b.dataset.fbCol!;
-      b.classList.toggle('set', this.fallback[c] === r);
-      b.classList.toggle('taken', this.fallback[c] === r && this.onFb.has(c));
+      const set = this.fallback[c] === r;
+      b.classList.toggle('set', set);
+      b.classList.toggle('taken', set && this.onFb.has(c));
+      // its state for a screen reader (product review S12, XTM#52); written only when it changes
+      if (b.getAttribute('aria-pressed') !== String(set)) b.setAttribute('aria-pressed', String(set));
     });
   }
 
@@ -1856,7 +1859,10 @@ export class WebRouter {
       const ok = this.canRoute(+b.dataset.row!, +b.dataset.col!);
       b.classList.toggle('wr-na', !ok);
       b.disabled = !ok;
-      b.classList.toggle('connected', ok && this.matrix[+b.dataset.row!][+b.dataset.col!]);
+      const on = ok && this.matrix[+b.dataset.row!][+b.dataset.col!];
+      b.classList.toggle('connected', on);
+      // a lit crosspoint is pressed for a screen reader too (product review S12, XTM#52); written only when it changes
+      if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
     });
     INPUTS.forEach((_, i) => {
       const live = this.isInputLive(i);

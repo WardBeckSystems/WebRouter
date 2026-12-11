@@ -30,12 +30,12 @@ export function outputTagRow(c: RouterChannel, idx: number, pod33LowHz: 400 | 10
 export function crosspointCells(c: RouterChannel, idx: number, cols: number[] = GRID_COLS): string {
   return cols.map((col) => [OUTPUTS[col], col] as const).map(([o, col]) => `
       <td class="wr-td-crosspoint wr-p1${col >= OUT_CUE ? ' wr-tap-only' : ''}">
-        <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} → ${o.name} (Ctrl+Z: the last route back)" aria-label="${c.name} to ${o.name}">
+        <button type="button" class="wr-matrix-btn" data-row="${idx}" data-col="${col}" style="--in-c:${IN_COLOURS[idx] ?? '#888'}" title="${c.name} → ${o.name} (Ctrl+Z: the last route back)" aria-label="${c.name} to ${o.name}" aria-pressed="false">
           <span class="wr-matrix-led"></span>
         </button>
         <!-- FALL BACK WHEN SILENT, light grey to the right of the crosspoint (user, 2026-12-09: "a second row called
              fall back when silent", "to the right of the main button", "should be light grey") -->
-        <button type="button" class="wr-fb-btn" data-fb-row="${idx}" data-fb-col="${col}" title="${c.name}: ${o.name}'s FALL BACK WHEN SILENT (its input quiet 3 s → this one, back when it returns)" aria-label="${c.name} as ${o.name}'s fall back when silent"><span class="wr-matrix-led"></span></button>
+        <button type="button" class="wr-fb-btn" data-fb-row="${idx}" data-fb-col="${col}" title="${c.name}: ${o.name}'s FALL BACK WHEN SILENT (its input quiet 3 s → this one, back when it returns)" aria-label="${c.name} as ${o.name}'s fall back when silent" aria-pressed="false"><span class="wr-matrix-led"></span></button>
       </td>`).join('');
 }
 

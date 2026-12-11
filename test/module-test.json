@@ -1,6 +1,6 @@
 {
   "views": [
-    {"view": "routing", "selectors": {".wr-td-crosspoint": 8, ".wr-matrix-btn": 8}},
+    {"view": "routing", "selectors": {".wr-td-crosspoint": 8, ".wr-matrix-btn": 8, ".wr-matrix-btn[aria-pressed]": 8}},
     {"view": "receivers", "minModules": 4, "models": ["RX-8", "AMS-81"]}
   ],
   "api": [
