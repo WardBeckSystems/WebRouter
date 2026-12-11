@@ -17,8 +17,9 @@ export const INPUTS: RouterChannel[] = [
   { tag: 'CH 5', name: 'POD-33 REF 3', sub: 'POD-33 reference tone 3 (align to a loudness standard)', pill: 'pod' },
   { tag: 'CH 6', name: 'POD-33 REF 4', sub: 'POD-33 reference tone 4 (align to a loudness standard)', pill: 'pod' },
   { tag: 'CH 7', name: 'Bit Buddy', sub: 'ABS-1 Bit Spitter', pill: 'abb' },
-  // Dedicated receivers: the TAP joins the stream (RTP from its SAP SDP) into its own MXL ring
-  { tag: 'CH 8', name: 'Network', sub: 'AES67 / RAVENNA / SAP stream received by the TAP, folded to stereo by its AMS-81 (MXL flow wbs-network-ams81)', pill: 'net' },
+  // Dedicated receivers: the TAP joins the stream (RTP from its SAP SDP) into its own MXL ring; named RECEIVERS, the
+  // view's name (product review S5, XTM#59: it was "Network")
+  { tag: 'CH 8', name: 'RECEIVERS', sub: 'AES67 / RAVENNA / SAP stream received by the TAP, folded to stereo by its AMS-81 (MXL flow wbs-network-ams81)', pill: 'net' },
   // eight inputs (user, 2026-12-08: "this should also be 8 inputs", "but with 8 inputs total"): CH 9 (MoIP) left the
   // router, its receiver slot stays in the TAP
 ];
@@ -52,7 +53,7 @@ export const OUTPUTS: RouterChannel[] = [
   { tag: 'MXL67-3', name: 'POD-33 400 / 100 Hz', sub: 'MXL flow wbs-flow-ref-tone-low, 5.1, 400 or 100 Hz on all six (click the name to switch) → /dev/shm/mxl', pill: 'mxl' },
   { tag: 'MXL67-4', name: 'Bit Spitter', sub: 'MXL flow wbs-flow-bit-spitter, 5.1 (all six) → /dev/shm/mxl', pill: 'mxl' },
   // Loop outs: the receivers' stereo fold-downs sent on again
-  { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 Network, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
+  { tag: 'MXL67-5', name: 'Network loop out', sub: 'MXL flow wbs-network-ams81 (CH 8 RECEIVERS, its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
   { tag: 'MXL67-6', name: 'MoIP loop out', sub: 'MXL flow wbs-moip-ams81 (the MoIP receiver, off the router since CH 8 took the receivers; its AMS-81: the mix on L / R, Lo/Ro passes 5.1) → AES67', pill: 'mxl' },
   // The router's own outputs (user, 2026-12-06: "more outputs"): the TAP's apps/router, each its MXL flow and AES67
   // transmitter, the input patched in at its own sample index (0 samples late: "as close to 0 latency … the in to the out")
