@@ -12,8 +12,15 @@ import { GRID_COLS, IN_COLOURS, OUTPUTS, OUT_CUE, OUT_POD33_LOW, SHORT_OUT } fro
 /** (the switchers are the POD02, user, 2026-12-06: "called these switchers POD02 switchers") */
 export const outputTop = (a: number): string => `<th class="wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}"><div class="dv-m498-top"><span>WBS</span><i class="dv-screw"></i><span>POD02</span></div></th>`;
 
-/** The module's foot (first output `a`): a screw. */
-export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
+/** The module's foot (first output `a`): its OFF key, then a screw. */
+export const outputFoot = (a: number, pod33LowHz: 400 | 100 = 400): string => `<td class="wr-out-foot wr-pair${a >= OUT_CUE ? ' wr-tap-only' : ''}">${offKey(a)}${outputTagRow(OUTPUTS[a], a, pod33LowHz)}<i class="dv-screw"></i></td>`;
+
+/**
+ * The output's OFF (product review S10, XTM#51): a lit crosspoint pressed again does nothing, so emptying an output is
+ * this key, under the last crosspoint. Never lit (if it glows it goes); disabled while the output is already empty.
+ */
+export const offKey = (a: number): string =>
+  `<button type="button" class="wr-matrix-btn wr-off-btn" data-off-col="${a}" disabled title="${OUTPUTS[a].name}: OFF (Ctrl+Z: the last route back)" aria-label="${OUTPUTS[a].name} off">OFF</button>`;
 
 /**
  * An output's tag (MTR 1 … / RTR 1 …) and its name: at the module's foot (its tape is on the VU's black), between the last key and the

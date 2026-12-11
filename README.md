@@ -6,7 +6,7 @@ The Ward-Beck Systems **Web Router**: the XTM's routing rack, 9 inputs × 12 out
 |---|---|
 | CH 1 Soundcard In · CH 2 Browser Tab · CH 3–6 POD-33 REF 1–4 · CH 7 Bit Buddy (ABS-1 Bit Spitter) · CH 8 Network · CH 9 MoIP | MTR 1–4 (the meter's INPUT 1–4 keys) · HW 1 Speakers · HW 2 Cue/HP · MXL67-1 Repeater (5.1) · MXL67-2 POD-33 1 kHz (5.1) · MXL67-3 POD-33 400 / 100 Hz (5.1) · MXL67-4 Bit Spitter (5.1) · MXL67-5 Network loop out · MXL67-6 MoIP loop out |
 
-One input per output: a crosspoint replaces the output's source, the lit one again empties it. Every crosspoint is a
+One input per output: a crosspoint replaces the output's source; OFF (under the output's last crosspoint) empties it, Ctrl+Z puts it back. Every crosspoint is a
 button; one that cannot be made is a ghost (`canRoute()`). Without the TAP only CH 1 / CH 2 to the meters and
 speakers remain (the other rows and columns are hidden). MXL67-2 / -3 take only a POD-33 row, MXL67-4 only the Bit Buddy, each loop out only its own receiver; a
 loopback sound card input never feeds HW 1 / HW 2, a receiver on the TAP's own stream never goes out again.

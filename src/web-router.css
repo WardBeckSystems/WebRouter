@@ -1476,3 +1476,10 @@ html body #routerStage .wr-grid-two .wr-in-meter .wr-sq-meter { width: var(--h) 
 /* the FALL BACK key just under the row's line through the crosspoint's centre (user, 2026-12-09: "the secondary input
    should be right below the horizontal line that cuts the other button in the center") */
 .wr-fb-btn { transform: translateY(calc(50% + 2px)); }
+
+/* each output's OFF under its last crosspoint (XTM#51: a lit crosspoint pressed again does nothing; OFF empties the
+   output, Ctrl+Z brings it back): a crosspoint key (.wr-matrix-btn, so each theme dresses it), lettered, never lit;
+   dim while the output is empty */
+#routerStage .wr-off-btn { display: flex; width: 24px; height: 16px; margin: 0 auto 4px; translate: -9.5px 0; /* under the crosspoint, not its FALL BACK key */ padding: 0; border-width: 1px;
+  font: 700 0.5rem/1 'Helvetica Neue', Helvetica, Arial, sans-serif; letter-spacing: 0.04em; color: var(--wbs-ink, #e6eaee); }
+#routerStage .wr-off-btn:disabled { cursor: default; opacity: 0.3; }

@@ -868,7 +868,7 @@ export class WebRouter {
     const part = (n: 1 | 2, outs: number[]) => {
       const cols = `<colgroup><col class="wr-col-inn"><col class="wr-col-inm">${outs.map((i) => `<col class="wr-col-s${i >= OUT_CUE ? ' wr-tap-only' : ''}">`).join('')}</colgroup>`;
       const top = `<tr class="wr-mod-top" aria-hidden="true">${M498_TOP}${outs.map((a) => outputTop(a)).join('')}</tr>`;
-      const foot = `<tr class="wr-mod-foot" aria-hidden="true">${M498_FOOT}${outs.map((a) => outputFoot(a, this.pod33LowHz)).join('')}</tr>`;
+      const foot = `<tr class="wr-mod-foot">${M498_FOOT}${outs.map((a) => outputFoot(a, this.pod33LowHz)).join('')}</tr>`;
       const heads = `<tr>
               <th class="wr-grid-corner wr-grid-inn" aria-label="Inputs down, outputs across"></th><th class="wr-grid-corner wr-grid-inm"></th>
               ${outs.map((a) => this.renderOutputCell(OUTPUTS[a], a)).join('')}
@@ -1019,7 +1019,13 @@ export class WebRouter {
       if (!t || !root.contains(t)) return;
       const d = t.dataset;
       if (d.fbRow !== undefined) return this.toggleFallback(+d.fbRow, +d.fbCol!);
-      if (d.row !== undefined) { this.onFb.delete(+(d.col ?? 0)); this.remember(+(d.col ?? 0)); return this.toggleCrosspoint(+d.row, +(d.col ?? 0)); }
+      // a lit crosspoint pressed again does nothing (product review S10, XTM#51: one click emptied a route): OFF empties it
+      if (d.row !== undefined) {
+        const row = +d.row, col = +(d.col ?? 0);
+        if (this.matrix[row]?.[col]) return;
+        this.onFb.delete(col); this.remember(col); return this.toggleCrosspoint(row, col);
+      }
+      if (d.offCol !== undefined) return this.outputOff(+d.offCol);
       if (d.inIdx !== undefined) return this.selectInput(+d.inIdx);
       if (d.outDim !== undefined) return this.toggleOut('dim', +d.outDim);
       if (d.lowHz !== undefined) {
@@ -1065,7 +1071,7 @@ export class WebRouter {
       const value = !ok ? (this.daemonOnline ? 'not this input' : 'needs the TAP') : on ? 'made' : 'open';
       const flow = MXL_FLOW[col];
       if (col < METERS || !flow) {
-        return { ...local(control, value, `the router's crosspoint grid: ${OUTPUTS[col].tag} is the meter's INPUT ${col + 1} key, in this page; not on the TAP`, 'one input per meter input; the lit one again empties it'),
+        return { ...local(control, value, `the router's crosspoint grid: ${OUTPUTS[col].tag} is the meter's INPUT ${col + 1} key, in this page; not on the TAP`, 'one input per output; OFF empties it'),
           js: `xtmWebRouter.toggleCrosspoint(${row}, ${col})` };
       }
       // The transmitter carries its own source; the crosspoint tells the TAP what feeds it (SDP i=, its name)
@@ -1326,6 +1332,15 @@ export class WebRouter {
     if (cur === u.row) return false;
     this.toggleCrosspoint(u.row >= 0 ? u.row : cur, u.col);
     return true;
+  }
+
+  /** OFF under an output's crosspoints: the input on it taken off (Ctrl+Z puts it back). */
+  outputOff(col: number): void {
+    const cur = this.matrix.findIndex((r) => r[col]);
+    if (cur < 0) return;
+    this.onFb.delete(col);
+    this.remember(col);
+    this.toggleCrosspoint(cur, col);
   }
 
   toggleCrosspoint(row: number, col: number): void {
@@ -1863,6 +1878,12 @@ export class WebRouter {
       b.classList.toggle('connected', on);
       // a lit crosspoint is pressed for a screen reader too (product review S12, XTM#52); written only when it changes
       if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+    });
+    // each output's OFF: pressable only while something is on it (XTM#51)
+    root.querySelectorAll<HTMLButtonElement>('.wr-off-btn[data-off-col]').forEach((b) => {
+      const col = +b.dataset.offCol!;
+      const empty = !this.matrix.some((r, i) => r[col] && this.canRoute(i, col));
+      if (b.disabled !== empty) b.disabled = empty;
     });
     INPUTS.forEach((_, i) => {
       const live = this.isInputLive(i);
