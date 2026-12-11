@@ -639,14 +639,15 @@ export class WebRouter {
           this.renderRx();
         })
         .catch(() => {});
-      // Every audio flow in every MXL domain, nested ones too (a CBC file player's clip-player-audio)
-      fetch(`${this.daemonUrl}/api/status`, { cache: 'no-store' })
+      // Every audio flow in every MXL domain, nested ones too (a CBC file player's clip-player-audio): /api/mxl's
+      // domains, not /api/status (685 kB, the same domains three times over; 2026-12-11 HAR)
+      fetch(`${this.daemonUrl}/api/mxl`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => {
           const own = new Set([...Object.values(RECEIVERS).flatMap((r) => [r.flow, r.rx]), TAB_FLOW]); // the tab's own flow is CH 2 already
           const seen = new Set<string>();
           const out: RxStream[] = [];
-          for (const [label, dom] of Object.entries<any>(d?.all_domains ?? {})) {
+          for (const [label, dom] of Object.entries<any>(d?.domains ?? {})) {
             for (const f of dom?.flows ?? []) {
               const id = String(f?.flow_id ?? f?.id ?? '');
               const audio = /audio/.test(String(f?.format ?? f?.media_type ?? ''));
@@ -2125,7 +2126,9 @@ export class WebRouter {
       this.srcAt = now;
       this.srcBusy = true;
       const drop = () => { for (const k of Object.keys(this.srcDb)) if (+k !== IN_SOUNDCARD && +k !== IN_TAB) delete this.srcDb[+k]; this.srcCh = {}; this.outCh = {}; };
-      fetch(`${this.daemonUrl}/api/mxl/rings?bins=60`, { cache: 'no-store' })
+      // heads and peak / RMS only (full= names no flow): the levels are all this reads, and the 60 min/max bins of
+      // every flow were 645 kB five times a second (2026-12-11 HAR); the same ask as the DATA view's, so one answer
+      fetch(`${this.daemonUrl}/api/mxl/rings?bins=360&full=`, { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((d) => {
           drop();
